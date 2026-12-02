@@ -134,7 +134,7 @@ export class EnvelopeLayer implements CustomLayerInterface {
         const reached = sum >= env.far.maxGfa - 0.5
         const g = prism(f.region, f.top - fh, f.top - fh + slab)
         if (reached) ghostFloors.push(g)
-        else solid.push(g && paint(g, new THREE.Color(CUT_COLORS[f.cutBy])))
+        else solid.push(g && (ghostAll ? g : paint(g, new THREE.Color(CUT_COLORS[f.cutBy]))))
         sum += f.area
       }
       if (ghostAll) {
