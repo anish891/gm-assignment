@@ -171,10 +171,25 @@ Sources for every rule are in `research.md`. Hours are counted from the clock st
 - Call: the condo type is modelled as high-rise, so MR 33 always applies; the low-rise type (D-003) covers the under-23 m, under-10,000 m² case and is capped at both thresholds.
 - Why: keeps each type's rule set fixed and explainable; a small condo is exactly what the low-rise type is for.
 
-## D-022: Where the road width comes from  (hour 1.3)
+## D-022: Where the road width comes from  (hour 1.05)
 - Finding: the OpenFreeMap vector tiles carry the road class but no `width` or `lanes`. An Overpass sample of 25 named roads round Sukhumvit Soi 24–39 had **0** `width` tags and **11** `lanes` tags. Overpass also timed out from the browser twice during testing ("at capacity").
 - Options: A) Overpass only. B) Ask the user every time. C) Instant estimate from the tile's road class, refined by Overpass tags when it answers, always editable.
 - Call: C. Order: OSM `width` tag → `lanes` × 3.25 m + 2 m kerbs → class default (primary 30, secondary 20, tertiary 12, minor 8, service 6). Every value that isn't a tag or typed by the user is labelled "estimate" in the panel and "(est.)" on the map.
 - Why: the width changes setbacks, the height plane and the MR 33 Cl.2 gate, so the user must see when it's a guess. Class defaults err narrow, which is conservative for the height plane.
 - Note: the legal width is the public road reserve, boundary to boundary. OSM `width` usually means the carriageway, so even a tagged value can understate it.
 - Would change if: a BMA road-reserve layer is found, which would make this exact.
+
+## D-023: Context buildings and their heights  (hour 1.25)
+- Unclear: D-013 wanted three height tiers (tag / levels / footprint estimate), but the OpenFreeMap tiles only carry `render_height`, which OpenMapTiles fills as `height`, else `building:levels` × 3.66, else 5.
+- Options: A) Use the style's own extrusions. B) Bake an Overpass extract with raw tags. C) Draw context in Three.js from the tiles, reading `render_height` = 5 with no base as "no data".
+- Call: C. Tag and levels can't be told apart from tiles, so they count as one tier ("OSM height"); "no data" buildings get the D-013 footprint estimate (< 150 m² → 2 floors, ≤ 1,000 → 4, else 8, at 3.2 m) and are drawn hatched. The style's `building-3d` layer is hidden; the 2D footprints stay.
+- Context radius 450 m from the site origin. A building is hidden when more than 30% of its footprint lies inside the plot (the plot is being redeveloped).
+- Live count shown in the legend. On the starter plot, 48 neighbours: 44 from OSM, 4 estimated.
+- Why: B depends on Overpass, which timed out during testing (D-022). A can't hide buildings on the plot or mark estimates.
+- Would change if: Overture or Microsoft heights for Bangkok prove better (the D-013 check), or the levels × 3.66 vs 3.2 difference matters for shading.
+
+## D-024: How the envelope is drawn  (hour 1.25)
+- Call: one translucent slab per floor (88% of the floor height, so floors read as floors). Colour by what limits that floor: blue = setbacks, purple = Cl.52(6) front open space, orange = the Cl.49 height plane cuts it. Floors beyond the floor needed to reach max floor area are ghosted grey: allowed, but not buildable under FAR.
+- The engine and the 3D scene share one local origin that only moves when the plot moves more than 300 m, so context buildings aren't rebuilt on every drag frame (they are rebuilt 120 ms after the last edit).
+- Measured: edit → repaint about 33 ms median in dev (two animation frames, engine about 3 ms).
+- Why: the brief asks that "each rule visibly changes it"; colour per limiting rule plus the three rule toggles shows that directly.

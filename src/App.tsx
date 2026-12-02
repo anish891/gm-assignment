@@ -6,47 +6,103 @@ import './App.css'
 import { PlotEditor } from './map/PlotEditor'
 import { useEnvelope } from './state/useEnvelope'
 import { useStore } from './state/store'
+import { buildContext, type ContextStats } from './three/context'
+import { BEYOND_FAR_COLOR, CUT_COLORS, EnvelopeLayer } from './three/EnvelopeLayer'
 import { InputsPanel } from './ui/InputsPanel'
 import { ResultsPanel } from './ui/ResultsPanel'
 
 // Point MapLibre at its worker explicitly. Otherwise the production build doesn't emit the file.
 maplibregl.setWorkerUrl(workerUrl)
 
+const CONTEXT_RADIUS = 450 // m around the site origin drawn in 3D
+
 export default function App() {
   const mapEl = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<maplibregl.Map | null>(null)
   const editor = useRef<PlotEditor | null>(null)
+  const layer = useRef<EnvelopeLayer | null>(null)
   const { env, proj, ms } = useEnvelope()
   const mode = useStore((s) => s.mode)
   const [ready, setReady] = useState(false)
+  const [tileRev, setTileRev] = useState(0)
+  const [ctxStats, setCtxStats] = useState<ContextStats | null>(null)
+  const [view3d, setView3d] = useState(true)
 
   useEffect(() => {
     if (!mapEl.current) return
     const map = new maplibregl.Map({
       container: mapEl.current,
       style: 'https://tiles.openfreemap.org/styles/liberty',
-      center: [100.5690, 13.72823],
-      zoom: 18,
-      pitch: 0,
-      bearing: 0,
+      center: [100.569, 13.72823],
+      zoom: 17.6,
+      pitch: 55,
+      bearing: -25,
+      maxPitch: 75,
+      canvasContextAttributes: { antialias: true },
     })
+    mapRef.current = map
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
     map.on('load', () => {
+      // Our own 3D context replaces the style's extrusions (so we can hide what's inside the plot and mark estimates).
+      if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', 'none')
       editor.current = new PlotEditor(map)
+      const l = new EnvelopeLayer()
+      layer.current = l
+      map.addLayer(l)
       editor.current.fitPlot()
       setReady(true)
     })
+    let t: ReturnType<typeof setTimeout> | undefined
+    map.on('idle', () => {
+      clearTimeout(t)
+      t = setTimeout(() => setTileRev((r) => r + 1), 50)
+    })
     if (import.meta.env.DEV) Object.assign(window, { __map: map, __store: useStore })
     return () => {
+      clearTimeout(t)
       editor.current?.destroy()
       editor.current = null
+      layer.current = null
       map.remove()
     }
   }, [])
 
+  // 2D overlay and 3D envelope follow every recompute.
   useEffect(() => {
-    editor.current?.setEnvelope(env, proj, true)
-  }, [env, proj, ready])
+    if (!ready) return
+    editor.current?.setEnvelope(env, proj, !view3d)
+    const l = layer.current
+    if (!l) return
+    if (l.getOrigin() !== proj.origin) l.setOrigin(proj.origin)
+    const s = useStore.getState()
+    l.setEnvelope(env, s.closed ? s.plot.map(proj.toLocal) : null)
+  }, [env, proj, ready, view3d])
+
+  // Context buildings: rebuilt when new tiles arrive or the site origin / plot outline changes.
+  const plot = useStore((s) => s.plot)
+  const closed = useStore((s) => s.closed)
+  useEffect(() => {
+    const map = mapRef.current
+    const l = layer.current
+    if (!ready || !map || !l) return
+    const id = setTimeout(() => {
+      const feats = map.querySourceFeatures('openmaptiles', { sourceLayer: 'building' })
+      const local = closed ? plot.map(proj.toLocal) : null
+      const { buildings, stats } = buildContext(feats, proj, local, CONTEXT_RADIUS)
+      l.setContext(buildings)
+      setCtxStats(stats)
+    }, 120) // debounce: dragging a corner shouldn't rebuild the neighbours every frame
+    return () => clearTimeout(id)
+  }, [ready, tileRev, proj, plot, closed])
+
+  const toggleView = () => {
+    const map = mapRef.current
+    if (!map) return
+    const next = !view3d
+    setView3d(next)
+    map.easeTo(next ? { pitch: 55, bearing: -25, duration: 600 } : { pitch: 0, bearing: 0, duration: 600 })
+  }
 
   return (
     <div className="app">
@@ -60,6 +116,21 @@ export default function App() {
           <div ref={mapEl} className="map" />
           {mode === 'draw' && <div className="banner">Drawing: click to add corners, double-click to close.</div>}
           {env?.errors.length ? <div className="banner error">{env.errors[0]}</div> : null}
+          <button className="viewtoggle" onClick={toggleView}>{view3d ? 'Top view (2D)' : '3D view'}</button>
+          <div className="legend">
+            <div><i style={{ background: CUT_COLORS.setbacks }} />Floor limited by setbacks</div>
+            <div><i style={{ background: CUT_COLORS.frontOpen }} />… by front open space (Cl.52(6))</div>
+            <div><i style={{ background: CUT_COLORS.heightPlane }} />… cut by height plane (Cl.49)</div>
+            <div><i style={{ background: BEYOND_FAR_COLOR, opacity: 0.5 }} />Allowed, but beyond max floor area</div>
+            <div><i className="ctx" />Neighbour, OSM height</div>
+            <div><i className="ctx est" />Neighbour, height estimated</div>
+            {ctxStats && (
+              <div className="muted">
+                {ctxStats.total} neighbours within {CONTEXT_RADIUS} m: {ctxStats.fromOsm} OSM, {ctxStats.estimated} estimated
+                {ctxStats.hiddenInPlot ? `; ${ctxStats.hiddenInPlot} on the plot hidden` : ''}
+              </div>
+            )}
+          </div>
         </div>
         <ResultsPanel env={env} ms={ms} />
       </div>

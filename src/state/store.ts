@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { BuildingType } from '../rules/y10'
 import type { Bonuses } from '../engine/envelope'
-import type { LngLat } from '../geo/project'
+import { centroid, makeProjection, type LngLat } from '../geo/project'
 import type { WidthSource } from '../geo/osmRoads'
 
 export interface RoadState {
@@ -28,7 +28,16 @@ export const STARTER_ROADS: RoadState[] = [
   { edge: 0, width: 12, source: 'osm-class', name: 'Soi Sukhumvit 24', detail: 'No width or lanes tag; typical for highway=tertiary (estimate)' },
 ]
 
+/** Shared origin for the engine's local metres and the 3D scene. Moves only when the plot moves far away. */
+function recentre(origin: LngLat, plot: LngLat[]): LngLat {
+  if (plot.length < 3) return origin
+  const c = centroid(plot)
+  const p = makeProjection(origin).toLocal(c)
+  return Math.hypot(p.x, p.y) > 300 ? c : origin
+}
+
 interface State {
+  siteOrigin: LngLat
   plot: LngLat[]
   closed: boolean
   mode: Mode
@@ -51,6 +60,7 @@ interface State {
 }
 
 export const useStore = create<State>((set) => ({
+  siteOrigin: centroid(STARTER_PLOT),
   plot: STARTER_PLOT,
   closed: true,
   mode: 'edit',
@@ -63,8 +73,11 @@ export const useStore = create<State>((set) => ({
   set: (p) => set(p),
   startDrawing: () => set({ plot: [], closed: false, mode: 'draw', roads: [], selectedEdge: null }),
   addVertex: (p) => set((s) => ({ plot: [...s.plot, p] })),
-  closePlot: () => set((s) => (s.plot.length >= 3 ? { closed: true, mode: 'edit' } : {})),
-  moveVertex: (i, p) => set((s) => ({ plot: s.plot.map((q, j) => (j === i ? p : q)) })),
+  closePlot: () => set((s) => (s.plot.length >= 3 ? { closed: true, mode: 'edit', siteOrigin: recentre(s.siteOrigin, s.plot) } : {})),
+  moveVertex: (i, p) => set((s) => {
+    const plot = s.plot.map((q, j) => (j === i ? p : q))
+    return { plot, siteOrigin: recentre(s.siteOrigin, plot) }
+  }),
   insertVertex: (e, p) =>
     set((s) => {
       const plot = [...s.plot.slice(0, e + 1), p, ...s.plot.slice(e + 1)]
@@ -95,5 +108,5 @@ export const useStore = create<State>((set) => ({
     }),
   setRoad: (r) => set((s) => ({ roads: [...s.roads.filter((x) => x.edge !== r.edge), r].sort((a, b) => a.edge - b.edge) })),
   removeRoad: (edge) => set((s) => ({ roads: s.roads.filter((r) => r.edge !== edge) })),
-  resetStarter: () => set({ plot: STARTER_PLOT, roads: STARTER_ROADS, closed: true, mode: 'edit', selectedEdge: 0 }),
+  resetStarter: () => set({ siteOrigin: centroid(STARTER_PLOT), plot: STARTER_PLOT, roads: STARTER_ROADS, closed: true, mode: 'edit', selectedEdge: 0 }),
 }))

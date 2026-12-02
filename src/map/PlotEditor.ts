@@ -275,7 +275,7 @@ export class PlotEditor {
     if (!p.length) return
     const xs = p.map((q) => q[0])
     const ys = p.map((q) => q[1])
-    this.map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding, maxZoom: 18.5, duration: 600 })
+    this.map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding, maxZoom: this.map.getPitch() > 20 ? 17.4 : 18.5, duration: 600 })
   }
 }
 
