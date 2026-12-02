@@ -1,8 +1,8 @@
 // Every number the engine uses, as data. Sources and confidence: research.md, DECISIONS.md.
 // Confidence: V = verified in a primary or translated legal text, S = single secondary source,
-// C = corroborated by two or more secondary sources.
+// C = corroborated by two or more secondary sources, A = our working assumption (no legal source).
 
-export type Confidence = 'V' | 'S' | 'C'
+export type Confidence = 'V' | 'S' | 'C' | 'A'
 export type BuildingType = 'condo' | 'lowrise'
 
 export interface Rule {
@@ -51,6 +51,9 @@ export const RULES = {
   frontOpenLink: { id: 'frontOpenLink', title: 'Front open space links to an internal road at least', value: 6, unit: 'm', clause: 'BMA Cl.52(6)', source: BMA, confidence: 'V', appliesTo: BOTH },
   cl53Face: { id: 'cl53Face', title: 'Road face longer than 1/8 of perimeter', value: 1 / 8, unit: '× perimeter', clause: 'BMA Cl.53', source: BMA, confidence: 'V', appliesTo: BOTH },
   cl53Dist: { id: 'cl53Dist', title: 'Road face within this distance of the road', value: 20, unit: 'm', clause: 'BMA Cl.53', source: BMA, confidence: 'V', appliesTo: BOTH },
+  parkingRatio: { id: 'parkingRatio', title: 'Car parking: one space per this much floor area (Bangkok condo)', value: 120, unit: 'm² per space', clause: 'MR 7 (B.E. 2517)', source: 'JLL Research, "Bangkok\'s parking reform faces market reality" (MR 7 text itself not checked)', confidence: 'S', appliesTo: BOTH },
+  parkingBay: { id: 'parkingBay', title: 'Floor area per parking space, with aisles and ramps', value: 30, unit: 'm² per space', clause: 'benchmark: gazette Cl.54 (≤ 30 m² per bonus space)', source: GAZ, confidence: 'A', appliesTo: BOTH },
+  efficiency: { id: 'efficiency', title: 'Saleable share of residential floor area (cores, corridors, lobby excluded)', value: 0.75, unit: '×', clause: 'assumption (D-009)', source: 'Typical Bangkok condo 75–80%', confidence: 'A', appliesTo: BOTH },
 } satisfies Record<string, Rule>
 
 export type RuleId = keyof typeof RULES

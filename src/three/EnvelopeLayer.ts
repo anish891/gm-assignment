@@ -6,6 +6,7 @@ import type { CutBy, Envelope } from '../engine/envelope'
 import type { Ring } from '../engine/geom'
 import type { LngLat } from '../geo/project'
 import type { ContextBuilding } from './context'
+import type { Scheme } from '../engine/schemes'
 import { merge, paint, prism } from './geometry'
 
 export const CUT_COLORS: Record<CutBy, string> = {
@@ -14,6 +15,7 @@ export const CUT_COLORS: Record<CutBy, string> = {
   heightPlane: '#f08c28',
 }
 export const BEYOND_FAR_COLOR = '#9aa5b1'
+export const SCHEME_COLORS = { residential: '#f4a85c', parking: '#55657a', planted: '#5fae45', paved: '#a9a39a' }
 
 function stripeTexture() {
   const c = document.createElement('canvas')
@@ -47,7 +49,7 @@ export class EnvelopeLayer implements CustomLayerInterface {
   private camera = new THREE.Camera()
   private origin: LngLat = [0, 0]
   private model = new THREE.Matrix4()
-  private groups = { context: new THREE.Group(), envelope: new THREE.Group(), ground: new THREE.Group() }
+  private groups = { context: new THREE.Group(), envelope: new THREE.Group(), ground: new THREE.Group(), scheme: new THREE.Group() }
   private mats = {
     ctx: new THREE.MeshLambertMaterial({ color: '#dcd6cc' }),
     ctxEst: new THREE.MeshLambertMaterial({ color: '#ffffff', map: null as THREE.Texture | null, transparent: true, opacity: 0.9 }),
@@ -56,6 +58,12 @@ export class EnvelopeLayer implements CustomLayerInterface {
     edges: new THREE.LineBasicMaterial({ color: '#1f3b5c', transparent: true, opacity: 0.5 }),
     edgesBeyond: new THREE.LineBasicMaterial({ color: '#5f6b78', transparent: true, opacity: 0.25 }),
     plot: new THREE.LineBasicMaterial({ color: '#1971c2' }),
+    ghost: new THREE.MeshLambertMaterial({ color: '#4c8ed9', transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide }),
+    ghostEdges: new THREE.LineBasicMaterial({ color: '#4c8ed9', transparent: true, opacity: 0.18 }),
+    mass: new THREE.MeshLambertMaterial({ vertexColors: true }),
+    massEdges: new THREE.LineBasicMaterial({ color: '#3b3f45', transparent: true, opacity: 0.55 }),
+    planted: new THREE.MeshLambertMaterial({ color: SCHEME_COLORS.planted, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    paved: new THREE.MeshLambertMaterial({ color: SCHEME_COLORS.paved, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
   }
 
   onAdd(map: MlMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
@@ -108,28 +116,38 @@ export class EnvelopeLayer implements CustomLayerInterface {
   }
 
   /** Stack floors. Floors needed to reach max floor area are solid; the rest of the allowed space is ghosted. */
-  setEnvelope(env: Envelope | null, plot: Ring | null) {
+  setEnvelope(env: Envelope | null, plot: Ring | null, ghost = false) {
     this.clear(this.groups.envelope)
     this.clear(this.groups.ground)
     if (plot && plot.length >= 3) {
       const pts = [...plot, plot[0]].map((p) => new THREE.Vector3(p.x, p.y, 0.15))
       this.groups.ground.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), this.mats.plot))
     }
+    const ghostAll = ghost
     if (env && !env.errors.length && env.floors.length) {
       const fh = env.input.floorHeight
       const slab = Math.min(fh * 0.88, fh - 0.25)
       let sum = 0
       const solid: (THREE.BufferGeometry | null)[] = []
-      const ghost: (THREE.BufferGeometry | null)[] = []
+      const ghostFloors: (THREE.BufferGeometry | null)[] = []
       for (const f of env.floors) {
         const reached = sum >= env.far.maxGfa - 0.5
         const g = prism(f.region, f.top - fh, f.top - fh + slab)
-        if (reached) ghost.push(g)
+        if (reached) ghostFloors.push(g)
         else solid.push(g && paint(g, new THREE.Color(CUT_COLORS[f.cutBy])))
         sum += f.area
       }
+      if (ghostAll) {
+        const all = merge([...solid, ...ghostFloors])
+        if (all) {
+          this.groups.envelope.add(new THREE.Mesh(all, this.mats.ghost))
+          this.groups.envelope.add(new THREE.LineSegments(new THREE.EdgesGeometry(all, 30), this.mats.ghostEdges))
+        }
+        this.map?.triggerRepaint()
+        return
+      }
       const s = merge(solid)
-      const gh = merge(ghost)
+      const gh = merge(ghostFloors)
       if (s) {
         this.groups.envelope.add(new THREE.Mesh(s, this.mats.floors))
         this.groups.envelope.add(new THREE.LineSegments(new THREE.EdgesGeometry(s, 30), this.mats.edges))
@@ -138,6 +156,28 @@ export class EnvelopeLayer implements CustomLayerInterface {
         this.groups.envelope.add(new THREE.Mesh(gh, this.mats.beyond))
         this.groups.envelope.add(new THREE.LineSegments(new THREE.EdgesGeometry(gh, 30), this.mats.edgesBeyond))
       }
+    }
+    this.map?.triggerRepaint()
+  }
+
+  /** Massing of one generated design: parking floors dark, residential light; planted and paved ground. */
+  setScheme(s: Scheme | null, fh: number) {
+    this.clear(this.groups.scheme)
+    if (s) {
+      const d = s.report.design
+      const slab = Math.min(fh * 0.92, fh - 0.15)
+      const mass = merge(d.floors.map((r, i) => {
+        const g = prism(r, i * fh, i * fh + slab)
+        return g && paint(g, new THREE.Color(SCHEME_COLORS[s.floorUse[i]]))
+      }))
+      if (mass) {
+        this.groups.scheme.add(new THREE.Mesh(mass, this.mats.mass))
+        this.groups.scheme.add(new THREE.LineSegments(new THREE.EdgesGeometry(mass, 30), this.mats.massEdges))
+      }
+      const planted = prism(s.planted, 0, 0.12)
+      if (planted) this.groups.scheme.add(new THREE.Mesh(planted, this.mats.planted))
+      const paved = prism(s.report.use.paved, 0, 0.08)
+      if (paved) this.groups.scheme.add(new THREE.Mesh(paved, this.mats.paved))
     }
     this.map?.triggerRepaint()
   }

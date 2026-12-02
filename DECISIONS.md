@@ -193,3 +193,33 @@ Sources for every rule are in `research.md`. Hours are counted from the clock st
 - The engine and the 3D scene share one local origin that only moves when the plot moves more than 300 m, so context buildings aren't rebuilt on every drag frame (they are rebuilt 120 ms after the last edit).
 - Measured: edit → repaint about 33 ms median in dev (two animation frames, engine about 3 ms).
 - Why: the brief asks that "each rule visibly changes it"; colour per limiting rule plus the three rule toggles shows that directly.
+
+## D-025: Which designs, and how they're generated  (hour 1.38)
+- Unclear: the brief asks for "at least two designs that fit" but not which typologies or how close to FAR.
+- Options: A) Fixed templates scaled to the plot. B) Typologies with one or two free parameters, searched for the most floor area that passes every check.
+- Call: B, two typologies that a Bangkok condo developer actually builds:
+  - **Tower on podium.** Podium on the whole buildable base, as many storeys as the parking needs (D-026, at most 10). Tower at least 6 m behind the podium front, plate at most 1,200 m², flush with the podium sides or stepped in 3 m (both tried, the better kept). The tower's setback is searched.
+  - **Slab.** A 20 m deep bar (double-loaded corridor) across the full width, stepping back under the height plane. Its distance from the road is searched.
+  - Both reserve planting first: the smallest strip off the far side of the base that leaves enough permeable ground outside the fire lane and access (the G1-A lesson). The strip is sized for the floor area actually reached, re-run until it settles (needs less planting if FAR isn't reached).
+- Result on G1: tower 15,355 m² (96% of FAR, the 6 m tower setback costs 4%), slab 15,770 m² (99%). On the 70 × 90 plot both reach 100%.
+- Why: a developer compares typologies, not one "optimal" blob. Showing that the tower loses 4% on a small plot is itself useful.
+- Bug found and fixed: the 3 m podium step originally switched on at a 30 m width threshold, so a 3 m corner nudge dropped the tower by 30%. Both options are now evaluated. A continuity test sweeps a corner across 16 m and requires < 5% change per metre.
+- Would change if: a client gives target unit mixes or a plate size, or an architect prefers an L or courtyard as the second option.
+
+## D-026: Parking and saleable area  (hour 1.38)
+- Finding: Bangkok condos need 1 car space per 120 m² of floor area under MR 7 (JLL research; the MR 7 text itself not checked, so tagged S). Floor area per space with aisles and ramps: 30 m², benchmarked on the gazette's Cl.54 cap (tagged A, assumption).
+- Call: parking goes on the lowest floors until the requirement is covered. It counts in gross floor area (D-009). Saleable = 75% of the residential floor area (D-009, tagged A).
+- Consequence: about 25% of a condo's floor area is parking. GFA = parking + residential is shown line by line, with the per-floor table summing to GFA.
+- Would change if: MR 7's text gives a per-unit rule (e.g. one space per unit ≥ 60 m²), or the draft plan's parking exemption near rail stations is enacted.
+
+## D-027: Designs run in a Web Worker  (hour 1.38)
+- Finding: generating both designs takes 10–30 ms. Done inline, edit → repaint rose to 57 ms median with a design on screen.
+- Call: the envelope stays on the main thread (about 3 ms); designs run in a worker, only the latest answer is kept, and the 3D massing rebuilds only when a new design arrives.
+- Measured after: main-thread time per edit 10 ms median, 19 ms p90 (dev build).
+
+## D-028: Fire lane fit test uses true distance  (hour 1.38, amends D-018)
+- Finding: the square-cornered fire lane (kept for counting paved area, D-018) pokes outside the plot at acute corners even when every point of the building is 6 m inside. On a slightly skewed starter lot that made every tower "fail" the fire lane.
+- Call: "does a 6 m lane fit" is tested with a round, true-distance offset; the square shape is still used to count paved area.
+
+## D-029: Cl.52(6) met directly when a design is set back  (hour 1.38)
+- Call: a design further than 20 m from the road can't use the Cl.53 waiver, but passes if its own front open space is at least the required depth and runs along at least 1/6 of its perimeter. The checklist names which route was used.

@@ -7,7 +7,8 @@ import { PlotEditor } from './map/PlotEditor'
 import { useEnvelope } from './state/useEnvelope'
 import { useStore } from './state/store'
 import { buildContext, type ContextStats } from './three/context'
-import { BEYOND_FAR_COLOR, CUT_COLORS, EnvelopeLayer } from './three/EnvelopeLayer'
+import { BEYOND_FAR_COLOR, CUT_COLORS, EnvelopeLayer, SCHEME_COLORS } from './three/EnvelopeLayer'
+import { useSchemes } from './state/useSchemes'
 import { InputsPanel } from './ui/InputsPanel'
 import { ResultsPanel } from './ui/ResultsPanel'
 
@@ -23,6 +24,11 @@ export default function App() {
   const layer = useRef<EnvelopeLayer | null>(null)
   const { env, proj, ms } = useEnvelope()
   const mode = useStore((s) => s.mode)
+  const view = useStore((s) => s.view)
+  // Designs take 10–30 ms, so they run in a worker; the envelope stays on the main thread at frame rate.
+  const { schemes } = useSchemes(env)
+  const scheme = schemes.find((s) => s.kind === view) ?? null
+  const showingScheme = !!scheme
   const [ready, setReady] = useState(false)
   const [tileRev, setTileRev] = useState(0)
   const [ctxStats, setCtxStats] = useState<ContextStats | null>(null)
@@ -76,8 +82,13 @@ export default function App() {
     if (!l) return
     if (l.getOrigin() !== proj.origin) l.setOrigin(proj.origin)
     const s = useStore.getState()
-    l.setEnvelope(env, s.closed ? s.plot.map(proj.toLocal) : null)
-  }, [env, proj, ready, view3d])
+    l.setEnvelope(env, s.closed ? s.plot.map(proj.toLocal) : null, showingScheme)
+  }, [env, proj, ready, view3d, showingScheme])
+
+  // Design massing only rebuilds when the worker returns a new design.
+  useEffect(() => {
+    if (ready) layer.current?.setScheme(scheme, useStore.getState().floorHeight)
+  }, [scheme, ready])
 
   // Context buildings: rebuilt when new tiles arrive or the site origin / plot outline changes.
   const plot = useStore((s) => s.plot)
@@ -118,10 +129,23 @@ export default function App() {
           {env?.errors.length ? <div className="banner error">{env.errors[0]}</div> : null}
           <button className="viewtoggle" onClick={toggleView}>{view3d ? 'Top view (2D)' : '3D view'}</button>
           <div className="legend">
-            <div><i style={{ background: CUT_COLORS.setbacks }} />Floor limited by setbacks</div>
-            <div><i style={{ background: CUT_COLORS.frontOpen }} />… by front open space (Cl.52(6))</div>
-            <div><i style={{ background: CUT_COLORS.heightPlane }} />… cut by height plane (Cl.49)</div>
-            <div><i style={{ background: BEYOND_FAR_COLOR, opacity: 0.5 }} />Allowed, but beyond max floor area</div>
+            {scheme ? (
+              <>
+                <div><b>{scheme.name}</b></div>
+                <div><i style={{ background: SCHEME_COLORS.residential, border: '1px solid #bbb' }} />Residential floors</div>
+                <div><i style={{ background: SCHEME_COLORS.parking }} />Parking floors</div>
+                <div><i style={{ background: SCHEME_COLORS.planted }} />Planted, permeable ground</div>
+                <div><i style={{ background: SCHEME_COLORS.paved }} />Fire lane and access (paved)</div>
+                <div><i style={{ background: CUT_COLORS.setbacks, opacity: 0.25 }} />Allowed space (envelope)</div>
+              </>
+            ) : (
+              <>
+                <div><i style={{ background: CUT_COLORS.setbacks }} />Floor limited by setbacks</div>
+                <div><i style={{ background: CUT_COLORS.frontOpen }} />… by front open space (Cl.52(6))</div>
+                <div><i style={{ background: CUT_COLORS.heightPlane }} />… cut by height plane (Cl.49)</div>
+                <div><i style={{ background: BEYOND_FAR_COLOR, opacity: 0.5 }} />Allowed, but beyond max floor area</div>
+              </>
+            )}
             <div><i className="ctx" />Neighbour, OSM height</div>
             <div><i className="ctx est" />Neighbour, height estimated</div>
             {ctxStats && (
@@ -132,7 +156,7 @@ export default function App() {
             )}
           </div>
         </div>
-        <ResultsPanel env={env} ms={ms} />
+        <ResultsPanel env={env} ms={ms} schemes={schemes} view={view} setView={(v) => useStore.getState().set({ view: v })} />
       </div>
     </div>
   )

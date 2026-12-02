@@ -70,6 +70,14 @@ export function capsule(a: Vec2, b: Vec2, d: number): Region {
   return union(parts)
 }
 
+/** Outward offset by true distance d (round corners): every point within d of the region. */
+export function offsetRound(rg: Region, d: number): Region {
+  if (!rg.length || d <= 0) return rg
+  const parts: Region = [...rg]
+  for (const r of rg) for (let i = 0; i < r.length; i++) parts.push(...capsule(r[i], r[(i + 1) % r.length], d))
+  return union(parts)
+}
+
 const DISC_N = 48
 export function disc(c: Vec2, r: number): Ring {
   const R = r / Math.cos(Math.PI / DISC_N)

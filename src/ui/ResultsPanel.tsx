@@ -1,24 +1,42 @@
 import type { Check, Envelope } from '../engine/envelope'
+import type { Scheme } from '../engine/schemes'
+import type { View } from '../state/store'
+import { SchemePanel } from './SchemePanel'
 import { RULES, ZONE, type Rule } from '../rules/y10'
 
 const f0 = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 0 })
 const f1 = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 1 })
 
-const CONF: Record<Rule['confidence'], string> = { V: 'verified in legal text', S: 'single secondary source', C: 'corroborated' }
-const Tag = ({ r }: { r: Rule }) => <span className={`conf c${r.confidence}`} title={`${CONF[r.confidence]} · ${r.source}`}>{r.confidence}</span>
+const CONF: Record<Rule['confidence'], string> = { V: 'verified in legal text', S: 'single secondary source', C: 'corroborated', A: 'our assumption' }
+export const Tag = ({ r }: { r: Rule }) => <span className={`conf c${r.confidence}`} title={`${CONF[r.confidence]} · ${r.source}`}>{r.confidence}</span>
 
 export function CheckRow({ c }: { c: Check }) {
   return (
     <tr className={c.pass ? 'ok' : 'fail'}>
       <td>{c.pass ? '✓' : '✗'}</td>
       <td>{c.label}<div className="muted small">{c.clause}</div></td>
-      <td className="num">{c.required}</td>
-      <td className="num">{c.actual}</td>
+      <td className="vals"><div><span className="muted">need</span> {c.required}</div><div><span className="muted">has</span> {c.actual}</div></td>
     </tr>
   )
 }
 
-export function ResultsPanel({ env, ms }: { env: Envelope | null; ms: number }) {
+function Tabs({ env, schemes, view, setView }: { env: Envelope; schemes: Scheme[]; view: View; setView: (v: View) => void }) {
+  return (
+    <div className="tabs">
+      <button className={view === 'envelope' ? 'on' : ''} onClick={() => setView('envelope')}>
+        Allowed space<span>{f0(env.far.achievableGfa)} m²</span>
+      </button>
+      {schemes.map((s) => (
+        <button key={s.kind} className={view === s.kind ? 'on' : ''} onClick={() => setView(s.kind)}>
+          {s.name} <i className={s.report.pass ? 'ok' : 'fail'}>{s.report.pass ? '✓' : '✗'}</i>
+          <span>{f0(s.report.design.gfa)} m² · {s.report.design.floors.length} fl</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function ResultsPanel({ env, ms, schemes, view, setView }: { env: Envelope | null; ms: number; schemes: Scheme[]; view: View; setView: (v: View) => void }) {
   if (!env) return <aside className="panel right"><p className="hint">Close the plot to see what you can build.</p></aside>
   if (env.errors.length)
     return (
@@ -33,8 +51,17 @@ export function ResultsPanel({ env, ms }: { env: Envelope | null; ms: number }) 
     for (const f of env.floors) { s += f.area; if (s >= env.far.maxGfa - 0.5) return f }
     return null
   })()
+  const scheme = schemes.find((s) => s.kind === view)
+  if (scheme)
+    return (
+      <aside className="panel right">
+        <Tabs env={env} schemes={schemes} view={view} setView={setView} />
+        <SchemePanel s={scheme} />
+      </aside>
+    )
   return (
     <aside className="panel right">
+      <Tabs env={env} schemes={schemes} view={view} setView={setView} />
       <section>
         <h3>What you can build</h3>
         <div className="kpis">

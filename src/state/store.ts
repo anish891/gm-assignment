@@ -14,6 +14,7 @@ export interface RoadState {
 }
 
 export type Mode = 'draw' | 'edit'
+export type View = 'envelope' | 'tower' | 'slab'
 export type Apply = { setbacks: boolean; frontOpen: boolean; heightPlane: boolean }
 
 // A real lot on the east side of Soi Sukhumvit 24 (OSM way 328942767), about 40 × 45 m, slightly irregular.
@@ -37,6 +38,7 @@ function recentre(origin: LngLat, plot: LngLat[]): LngLat {
 }
 
 interface State {
+  view: View
   siteOrigin: LngLat
   plot: LngLat[]
   closed: boolean
@@ -60,6 +62,7 @@ interface State {
 }
 
 export const useStore = create<State>((set) => ({
+  view: 'envelope',
   siteOrigin: centroid(STARTER_PLOT),
   plot: STARTER_PLOT,
   closed: true,

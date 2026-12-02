@@ -1,7 +1,7 @@
 // A design = a ground footprint plus one region per floor. Checked line by line against the rules.
 import { RULES } from '../rules/y10'
 import {
-  area, difference, dot, extentAlong, intersect, offsetMiter, perimeter, regionToSegment, strip, sub, union, vertices,
+  area, difference, dot, extentAlong, intersect, offsetMiter, offsetRound, perimeter, regionToSegment, strip, sub, union, vertices,
   type Region,
 } from './geom'
 import { openSpaceRequired, type Check, type EdgeSetback, type Envelope } from './envelope'
@@ -67,7 +67,9 @@ export function siteUse(env: Envelope, ground: Region): SiteUse {
   const isCondo = env.input.type === 'condo'
   const laneW = isCondo ? RULES.mr33FireLane.value : 0
   const laneOuter = laneW ? offsetMiter(ground, laneW) : ground
-  const laneFitsPlot = area(difference(laneOuter, plot)) < TOL
+  // Fit test uses true distance: a 6 m lane exists all round if every point of the footprint is 6 m inside.
+  // (The square-cornered shape above is only for counting paved area; its tips poke out at acute corners.)
+  const laneFitsPlot = !laneW || area(difference(offsetRound(ground, laneW - 0.01), plot)) < TOL
   const lanePlusGround = intersect(laneOuter, plot)
   const fireLane = difference(lanePlusGround, ground)
 
@@ -148,13 +150,19 @@ export function checkDesign(env: Envelope, d: Design): DesignReport {
       const t = { x: fe.inward.y, y: -fe.inward.x }
       const face = extentAlong(d.ground, t)
       const dist = regionToSegment(d.ground, fe.a, fe.b)
-      const ok = face > per * RULES.cl53Face.value && dist <= RULES.cl53Dist.value + 1e-6
-      frontRoute = ok
+      const ok53 = face > per * RULES.cl53Face.value && dist <= RULES.cl53Dist.value + 1e-6
+      // A design set back further than 20 m can't use Cl.53, but meets Cl.52(6) itself if the front open space
+      // is at least the required depth and runs along at least 1/6 of the perimeter.
+      const ok526 = !ok53 && dist >= env.front.depth - 1e-6 && face >= per * RULES.frontOpenRun.value - 1e-6
+      frontRoute = ok53
         ? `Cl.52(6) waived via Cl.53: road face ${fmt(face)} m > ${fmt(per / 8)} m (1/8 of the perimeter), ${fmt(dist)} m from the road ≤ 20 m`
-        : `Cl.53 not met (face ${fmt(face)} m vs ${fmt(per / 8)} m, ${fmt(dist)} m from road): needs a ${env.front.depth} m front open space`
+        : ok526
+          ? `Cl.52(6) met directly: ${fmt(dist)} m front open space ≥ ${env.front.depth} m, running ${fmt(face)} m ≥ ${fmt(per / 6)} m (1/6 of the perimeter)`
+          : `Cl.53 not met (face ${fmt(face)} m vs ${fmt(per / 8)} m, ${fmt(dist)} m from road) and no ${env.front.depth} m front open space`
       checks.push({
-        id: 'front', label: 'Front open space or road-face waiver', clause: 'BMA Cl.52(6) / Cl.53',
-        required: `face > ${fmt(per / 8)} m and ≤ 20 m from road`, actual: `face ${fmt(face)} m, ${fmt(dist)} m from road`, pass: ok,
+        id: 'front', label: ok526 ? `${env.front.depth} m front open space` : 'Front open space or road-face waiver', clause: ok526 ? 'BMA Cl.52(6)' : 'BMA Cl.52(6) / Cl.53',
+        required: ok526 ? `≥ ${env.front.depth} m deep, run ≥ ${fmt(per / 6)} m` : `face > ${fmt(per / 8)} m and ≤ 20 m from road`,
+        actual: `face ${fmt(face)} m, ${fmt(dist)} m from road`, pass: ok53 || ok526,
       })
     } else {
       const t = { x: fe.inward.y, y: -fe.inward.x }
