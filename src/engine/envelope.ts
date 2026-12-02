@@ -134,6 +134,11 @@ export interface Envelope {
 
 const fmt = (n: number, d = 1) => n.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 })
 
+const fmtSb = (edges: EdgeSetback[]) => {
+  const v = [...new Set(edges.map((e) => fmt(e.setback)))]
+  return v.length === 1 ? `${v[0]} m` : `${v.join(' / ')} m`
+}
+
 /** BMA Cl.50 / MR 55 Cl.41 road setback, as distance from the near road boundary. */
 export function roadBandSetback(width: number): { value: number; note: string } {
   if (width < 6) return { value: Math.max(0, 3 - width / 2), note: `road ${fmt(width)} m < 6 m → 3 m from centre line` }
@@ -321,7 +326,13 @@ export function computeEnvelope(input: SiteInput): Envelope {
     ? { applies: true, why: `Condo type is modelled as high-rise (≥ ${RULES.highRise.value} m)${maxGfaBase >= RULES.extraLarge.value ? ` and extra-large (FAR floor area ${fmt(maxGfaBase, 0)} m² ≥ 10,000)` : ''}.`, checks: mr33Checks }
     : { applies: false, why: `Low-rise type stays under ${LOWRISE_MAX_HEIGHT} m and under ${fmt(LOWRISE_MAX_GFA, 0)} m², so MR 33 does not apply.`, checks: [] }
 
-  if (!errors.length && baseArea <= 0) warnings.push('Setbacks leave no buildable area on this plot.')
+  if (!errors.length && baseArea <= 0) {
+    const rule = isCondo ? 'MR 33 Cl.4' : 'BMA Cl.54'
+    warnings.push(
+      `Setbacks leave no buildable area: every point of this plot is within ${fmtSb(edges)} of an edge (${rule}). ` +
+        `It needs to be more than ${2 * sideSetback} m across in every direction${isCondo ? ', or try the low-rise type (3 m side setbacks)' : ''}.`,
+    )
+  }
   for (const c of mr33Checks) if (!c.pass) warnings.push(`${c.clause}: ${c.label} (${c.actual}).`)
 
   return {

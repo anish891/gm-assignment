@@ -20,7 +20,7 @@ export function CheckRow({ c }: { c: Check }) {
   )
 }
 
-function Tabs({ env, schemes, view, setView }: { env: Envelope; schemes: Scheme[]; view: View; setView: (v: View) => void }) {
+function Tabs({ env, schemes, view, setView, pending }: { env: Envelope; schemes: Scheme[]; view: View; setView: (v: View) => void; pending: boolean }) {
   return (
     <div className="tabs">
       <button className={view === 'envelope' ? 'on' : ''} onClick={() => setView('envelope')}>
@@ -32,11 +32,13 @@ function Tabs({ env, schemes, view, setView }: { env: Envelope; schemes: Scheme[
           <span>{f0(s.report.design.gfa)} m² · {s.report.design.floors.length} fl</span>
         </button>
       ))}
+      {!schemes.length && !pending && env.baseArea > 0 && <div className="nofit">No design fits: once planting and access are reserved, no floor plate of at least 80 m² is left.</div>}
+      {!schemes.length && env.baseArea <= 0 && <div className="nofit">No designs: nothing is buildable.</div>}
     </div>
   )
 }
 
-export function ResultsPanel({ env, ms, schemes, view, setView }: { env: Envelope | null; ms: number; schemes: Scheme[]; view: View; setView: (v: View) => void }) {
+export function ResultsPanel({ env, ms, schemes, view, setView, pending = false }: { env: Envelope | null; ms: number; schemes: Scheme[]; view: View; setView: (v: View) => void; pending?: boolean }) {
   if (!env) return <aside className="panel right"><p className="hint">Close the plot to see what you can build.</p></aside>
   if (env.errors.length)
     return (
@@ -55,13 +57,20 @@ export function ResultsPanel({ env, ms, schemes, view, setView }: { env: Envelop
   if (scheme)
     return (
       <aside className="panel right">
-        <Tabs env={env} schemes={schemes} view={view} setView={setView} />
+        <Tabs env={env} schemes={schemes} view={view} setView={setView} pending={pending} />
         <SchemePanel s={scheme} />
       </aside>
     )
   return (
     <aside className="panel right">
-      <Tabs env={env} schemes={schemes} view={view} setView={setView} />
+      <Tabs env={env} schemes={schemes} view={view} setView={setView} pending={pending} />
+      {env.baseArea <= 0 ? (
+        <section>
+          <h3>Nothing can be built here</h3>
+          {env.warnings.map((w) => <p key={w} className="error">{w}</p>)}
+          <p className="small muted">The setbacks per edge are below. Move a corner, change the road, or switch building type.</p>
+        </section>
+      ) : (
       <section>
         <h3>What you can build</h3>
         <div className="kpis">
@@ -77,6 +86,7 @@ export function ResultsPanel({ env, ms, schemes, view, setView }: { env: Envelop
         <p className="muted small">Zone {ZONE.code} {ZONE.name}: assumed, verify on the BMA map. Recomputed in {ms.toFixed(1)} ms.</p>
         {env.warnings.map((w) => <p key={w} className="warn">{w}</p>)}
       </section>
+      )}
 
       <section>
         <h3>Setbacks per edge</h3>

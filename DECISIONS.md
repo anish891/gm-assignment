@@ -223,3 +223,22 @@ Sources for every rule are in `research.md`. Hours are counted from the clock st
 
 ## D-029: Cl.52(6) met directly when a design is set back  (hour 1.38)
 - Call: a design further than 20 m from the road can't use the Cl.53 waiver, but passes if its own front open space is at least the required depth and runs along at least 1/6 of its perimeter. The checklist names which route was used.
+
+## D-030: Minimum floor plate for a design  (hour 1.5)
+- Finding: on a 10 × 10 m low-rise plot the generator returned a "passing" slab with 0 floors and a 7-floor tower of 21 m² plates.
+- Call: a design must have at least one floor, and every floor at least **80 m²** (about one unit plus a stair and lift core; assumption). If nothing fits, the panel says "No design fits" instead of showing a fake pass. Regression test E6.
+- Would change if: the client builds micro-units or townhouses, where smaller plates make sense.
+
+## D-031: G3 shape, and what the plan got wrong  (hour 1.5)
+- Unclear: PLAN.md asked for a "60 m road edge, 80 m deep, apex under 30°" triangle, but that triangle's apex is 41°.
+- Call: G3-A uses a 40 m road edge, 80 m deep (apex 28.1°), and G3-B a 10 m edge (frontage fail, inradius 4.7 m < 6 m). Both derived by hand in golden.md before the tests were written.
+- Finding: G3-A's envelope (12,747 m²) is just under FAR 8 (12,800 m²), so it also tests the "envelope binds" path.
+
+## D-032: Corner and two-road plots, what's not modelled  (hour 1.5)
+- Modelled (D-019): every road edge gets its own plane at the widest road's width (E1: a 20 m side road delays the first step from floor 12 to floor 17 on G1's plot).
+- Not modelled: Cl.45/46's limits (roads at most 60 m apart, building at most 60 m along the wider road), Ordinance Cl.49's 80 m-road exception, and the Cl.51 4 m corner chamfer for 3–8 m roads. On a corner plot the UI should say this; it's on the list for M6.
+- Would change if: a test plot hits one of those limits.
+
+## D-033: Error states are shown, not hidden  (hour 1.5)
+- Call: an outline that crosses itself, no road edge or fewer than 3 corners → red banner on the map plus the reason in the panel. Setbacks leaving nothing → "Nothing can be built here", with the governing setback and the plot width needed, plus a hint to try low-rise. The setback table stays visible so the user can see why.
+- Clockwise plots and repeated corners are handled (tests E5).

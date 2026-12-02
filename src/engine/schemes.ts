@@ -141,13 +141,17 @@ function rearTrim(env: Envelope, f: Frame, base: Region, target: number): number
   return Math.ceil(hi * 10) / 10
 }
 
-function finish(env: Envelope, kind: SchemeKind, name: string, d: Design, params: Record<string, number>, summary: string): Scheme {
+function finish(env: Envelope, kind: SchemeKind, name: string, d: Design, params: Record<string, number>, summary: string): Scheme | null {
+  if (!d.floors.length) return null
   const report = checkDesign(env, d)
   const { split, floorUse } = splitAreas(d)
   const use = report.use
   const planted = difference(difference([env.plot], union(use.fireLane, use.access)), d.ground)
   return { kind, name, summary, report, split, floorUse, reach: env.far.maxGfa ? d.gfa / env.far.maxGfa : 0, params, planted }
 }
+
+/** Smallest floor plate worth building: about one unit plus a stair and lift core (assumption, D-030). */
+export const MIN_PLATE = 80
 
 const TOWER_MAX_PLATE = 1200 // m², typical upper bound for a Bangkok condo tower floor
 const TOWER_MIN_DEPTH = 12
@@ -213,7 +217,7 @@ function towerAt(env: Envelope, level: number): Scheme | null {
         plate = across(f, plate, mid - w / 2, mid + w / 2)
         pa = area(plate)
       }
-      const d = stack(env, 'Tower on podium', (k) => (k <= Np ? podium : plate), target, (k) => (k <= Np ? 1 : 150))
+      const d = stack(env, 'Tower on podium', (k) => (k <= Np ? podium : plate), target, (k) => (k <= Np ? MIN_PLATE : 150))
       // Prefer more floor area; among near-ties (0.5%), fewer storeys (cheaper to build).
       if (!best || d.gfa > best.d.gfa * 1.005 || (d.gfa >= best.d.gfa * 0.995 && d.floors.length < best.d.floors.length)) best = { d, sf, plate: pa, step }
     }
@@ -243,7 +247,8 @@ function slabAt(env: Envelope, level: number): Scheme | null {
   for (let s = 0; s <= maxS + 1e-6; s += Math.max(1, maxS / 16)) {
     const plate = band(f, env.base, vb.min + s, vb.min + s + depth)
     if (!groundOk(env, plate, level)) continue
-    const d = stack(env, 'Slab', () => plate, target, () => 50)
+    const d = stack(env, 'Slab', () => plate, target, () => MIN_PLATE)
+    if (!d.floors.length) continue
     const pass = checkDesign(env, d).pass
     const better = !best || (pass && !best.pass) || (pass === best.pass && d.gfa > best.d.gfa + 0.5)
     if (better) best = { d, s, pass }

@@ -81,3 +81,4 @@ tr.strong td { font-weight: 700; }
 .badge { font-size: 11px; text-transform: none; letter-spacing: 0; margin-left: 6px; }
 td.vals { width: 46%; font-size: 11.5px; }
 td.vals span.muted { display: inline-block; width: 28px; }
+.tabs .nofit { flex: 2; font-size: 11px; color: var(--muted); align-self: center; line-height: 1.3; }

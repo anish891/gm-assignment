@@ -26,7 +26,7 @@ export default function App() {
   const mode = useStore((s) => s.mode)
   const view = useStore((s) => s.view)
   // Designs take 10–30 ms, so they run in a worker; the envelope stays on the main thread at frame rate.
-  const { schemes } = useSchemes(env)
+  const { schemes, pending } = useSchemes(env)
   const scheme = schemes.find((s) => s.kind === view) ?? null
   const showingScheme = !!scheme
   const [ready, setReady] = useState(false)
@@ -127,6 +127,7 @@ export default function App() {
           <div ref={mapEl} className="map" />
           {mode === 'draw' && <div className="banner">Drawing: click to add corners, double-click to close.</div>}
           {env?.errors.length ? <div className="banner error">{env.errors[0]}</div> : null}
+          {env && !env.errors.length && env.baseArea <= 0 ? <div className="banner error">Nothing can be built on this plot: see the panel on the right.</div> : null}
           <button className="viewtoggle" onClick={toggleView}>{view3d ? 'Top view (2D)' : '3D view'}</button>
           <div className="legend">
             {scheme ? (
@@ -156,7 +157,7 @@ export default function App() {
             )}
           </div>
         </div>
-        <ResultsPanel env={env} ms={ms} schemes={schemes} view={view} setView={(v) => useStore.getState().set({ view: v })} />
+        <ResultsPanel env={env} ms={ms} schemes={schemes} pending={pending} view={view} setView={(v) => useStore.getState().set({ view: v })} />
       </div>
     </div>
   )
