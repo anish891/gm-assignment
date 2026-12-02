@@ -1,0 +1,21 @@
+# secrets
+.env.local
+.env*.local
+*.local
+
+# deps / build
+node_modules/
+dist/
+dist-ssr/
+.vercel/
+
+# logs
+*.log
+logs/
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.sw?

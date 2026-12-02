@@ -1,0 +1,4 @@
+.app { display: flex; flex-direction: column; height: 100vh; }
+.bar { display: flex; gap: 16px; align-items: baseline; padding: 10px 16px; border-bottom: 1px solid #e5e5e5; background: #fff; font: 14px/1.4 system-ui, sans-serif; flex-wrap: wrap; }
+.muted { color: #666; }
+.map { flex: 1; min-height: 0; }

@@ -1,0 +1,110 @@
+# Decisions
+
+Sources for every rule are in `research.md`. Hours are counted from the clock start (2026-12-02 17:51 UTC).
+
+## D-001: Which plan's numbers to use  (hour 0.1)
+- Unclear: The brief says "the regulations", but Bangkok has a 2013 plan in force and a 2026 draft in the news.
+- Options: A) 2013 plan only. B) Draft only. C) Both, with a toggle.
+- Call: A. Draft values may appear later as a labelled "what if".
+- Why: A developer's permit today is judged under 2013 rules. Draft numbers are still being petitioned and will change.
+- Would change if: The 4th revision is gazetted before the review, or Silicon Bricks wants a forward-looking tool.
+
+## D-002: Which zone  (hour 0.1)
+- Unclear: The brief says "one zone, done properly" without naming one.
+- Options: A) ย.8 (FAR 6). B) ย.10 (FAR 8, Sukhumvit). C) พ.5 (commercial core).
+- Call: B, ย.10 high-density residential.
+- Why:
+  - It is the zone where a condo developer actually buys.
+  - Its FAR is corroborated by two sources, while พ.5's 2013 values weren't found.
+  - Sukhumvit has dense OSM building coverage for the 3D site.
+- Would change if: Gazette values for ย.10 contradict the secondary source, or the client's plot is elsewhere.
+
+## D-003: Building type  (hour 0.1)
+- Unclear: "A building type (for example, a condo)" may mean one type or several.
+- Options: A) Condo only. B) Condo + office + hotel. C) Condo + low-rise residential (under 23 m).
+- Call: C. The two types share the zone but trigger different rule sets:
+  - Condo / high-rise: MR 33 (6 m all round, 30% plot open space, 10 m road with 12 m frontage).
+  - Low-rise (8–23 m): MR 55 Cl.50 (3 m sides) and Cl.33.
+- Why: Switching between them visibly changes the envelope, which the brief asks for ("each rule visibly changes it"). Both are legal residential uses in a ย zone, so no use-matrix guessing is needed.
+- Would change if: Time allows, in which case add office (10% open space, commercial).
+
+## D-004: Unverified values  (hour 0.1)
+- Unclear: The official BMA PDF is geo-blocked, so ย.10 OSR 4% rests on one secondary source.
+- Options: A) Hard-code and hope. B) Make every number a sourced, editable rule with a confidence tag shown in the UI.
+- Call: B.
+- Why: The developer needs to see which numbers are law and which are best effort. It also lets a reviewer fix a value live without a redeploy.
+- Would change if: The gazette text is obtained, in which case the tags flip to "verified".
+
+## D-005: How the height rule is modelled  (hour 0.1)
+- Unclear: MR 55 Cl.44 limits height by distance to the opposite road boundary. This could be read as one height cap or a sloping plane.
+- Options: A) Flat cap = 2 × (road width + setback). B) A true sloping plane: at each point, h ≤ 2 × distance to the far road edge.
+- Call: B. Each floor's allowed footprint = (setback polygon) ∩ (half-plane at least h/2 from the far road edge).
+- Why: The text says "from any point". A slope is what the law draws, and it produces the stepped or sloped massing you see on Bangkok sois.
+- Would change if: A Thai architect confirms that local practice applies it as a single cap.
+
+## D-006: Zone boundary  (hour 0.1)
+- Unclear: No official ย.10 GIS layer is reachable (BMA is blocked).
+- Options: A) Hand-trace an approximate polygon. B) Treat the zone as a stated input, and centre the map on a known ย.10 area (Sukhumvit).
+- Call: B. The UI states "Zone: ย.10 (assumed; verify on the BMA map)".
+- Why: A traced-by-eye boundary would look authoritative and be wrong at the edges, which is worse than an honest assumption.
+- Would change if: A reachable official GIS or WMS layer is found.
+
+## D-007: The road input  (hour 0.1)
+- Unclear: "The road it faces" could mean a name, a width, or the geometry.
+- Options: A) A width number only. B) The user picks which plot edge(s) face the road, and enters each road's width.
+- Call: B. Width is prefilled from the OSM `width` or `lanes` tag when available, and otherwise asked for.
+- Why: Setbacks (Cl.41), the height plane (Cl.44), the corner rule (Cl.46) and frontage (MR 33 Cl.2) all need to know which edge is the road and how wide it is.
+- Would change if: OSM widths turn out reliable enough to make the step fully automatic.
+
+## D-008: Road-setback bands, and which law wins in Bangkok  (hour 0.2)
+- Unclear: Whether the BMA Building Control Ordinance 2544 overrides MR 55 Cl.41 in Bangkok.
+- Finding (primary text): Ordinance Cl.50 uses the **same bands**:
+  - road < 6 m: 3 m from the centre
+  - road < 10 m: 6 m from the centre
+  - road 10–20 m: 1/10 of the width from the road boundary
+  - road > 20 m: 2 m from the road boundary
+  - It applies to buildings over 2 storeys or 8 m. Small residential buildings (≤ 3 storeys or 10 m, and ≤ 1,000 m²) are exempt.
+- Where the two differ: open space is 30% of the **plot** (ordinance) versus 30% of the **largest floor** (MR 55). The ordinance adds Cl.52(6), a front open space of 6 or 12 m, and Cl.55, a 1 or 2 m clearance all round.
+- Options: A) MR 55 only. B) The ordinance only. C) Apply every applicable rule and take the strictest at each point.
+- Call: C. The checklist cites the exact clause for each line.
+- Why: A permit has to pass all of them together (zoning plan + MR 33 + BMA ordinance). Taking the strictest is never wrong for a feasibility tool. MR 55 was written for areas without a local ordinance; in Bangkok, the ordinance and MR 33 are the operative texts.
+- Would change if: A BMA official or architect confirms one specific rule is displaced, not just added to.
+
+## D-009: What counts as floor area for FAR  (hour 0.2)
+- Unclear: The 2013 gazette defines FAR as "floor area of every storey of every building" but never defines floor area. Does parking count?
+- Finding: The Building Control Act's "floor" includes porches and balconies. Gazette Cl.54 exempts *bonus* public parking from FAR, which implies ordinary parking **counts**.
+- Options: A) Net saleable area. B) Gross area of every floor, including parking, balconies and basements.
+- Call: B. The UI shows gross floor area (GFA), saleable area (about 75–80% efficiency, labelled as an assumption) and parking area separately, so the totals add up.
+- Why: B is what the permit check uses. Over-reporting buildable area to a developer is the expensive mistake.
+- Would change if: A BMA permit practice note excludes basements, which would let below-grade parking come free.
+
+## D-010: FAR bonus  (hour 0.2)
+- Finding (gazette Cl.51–57): The bonuses that apply to a condo are affordable housing (Cl.52), rainwater retention (Cl.55, from +5%) and energy-efficient certification (Cl.56, levels 1–4 → +5 to 20%). The open-space and station-parking bonuses (Cl.53, 54) apply only to public buildings. **All bonuses combined are capped at +20% (Cl.57).**
+- Options: A) Ignore bonuses. B) A single "+20% max" toggle. C) A toggle per bonus with its own limit, plus the combined cap.
+- Call: C, off by default. Base FAR is 8, rising to at most 9.6 with every bonus.
+- Why: A developer's first question is "what if I go green?". Showing which bonus buys how much floor area is real decision value, and the formulas are simple.
+- Would change if: Time is short, in which case fall back to B.
+
+## D-011: Condo size vs road width in ย.10  (hour 0.2)
+- Finding (gazette Cl.17): ย.10 does **not** restrict residential buildings by size or road width. The 10 / 12 / 16 / 30 m gates apply to hotels, offices, commerce and so on. Residential size gates exist only in ย.1–ย.7.
+- Correction: an earlier secondary source suggested a 10 m road gate for multi-unit residential. That applies to the lower zones, not ย.10.
+- Call: The binding road gates for a ย.10 condo come from **MR 33 Cl.2**. A plot side of at least 12 m must abut a public road at least 10 m wide; if total floor area is over 30,000 m², the road must be at least 18 m. The checklist fails the scheme, not the zone, when these aren't met.
+- Would change if: The building-type list grows to hotel or office, in which case add the Cl.17 gates (12 / 16 m, or 500 m from a station).
+
+## D-012: ย.10 open space 4%: second source  (hour 0.2)
+- Finding: Confirmed verbatim in the gazette, Cl.17(2): "ไม่น้อยกว่าร้อยละสี่" (no less than four percent). Two more conditions apply:
+  - It may never be below the Building Control Act's minimum uncovered open space.
+  - At least 50% of the open space must be permeable and planted.
+- Call: The rule's confidence tag changes from "single secondary source" to "verified". The check is max(4% × GFA, 30% × plot under MR 33 Cl.6 and Ordinance Cl.52). For a tower, the 30%-of-plot rule usually governs, and the UI says which one binds.
+
+## D-013: OSM buildings with no height  (hour 0.2)
+- Unclear: Most OSM buildings worldwide have no height tag, and no Bangkok-specific coverage figure was found.
+- Options: A) Skip them. B) A flat default. C) A tiered fallback, drawn so the user can see which buildings are estimated.
+- Call: C.
+  1. Use the `height` tag.
+  2. Otherwise use `building:levels` × 3.2 m (a Thai residential floor-to-floor height of about 3.0–3.3 m; Mapbox uses 3 m).
+  3. Otherwise estimate from the footprint: under 150 m² → 2 levels (shophouses and houses, common on sois); 150–1,000 m² → 4 levels; over 1,000 m² → 8 levels.
+  - Estimated buildings render lighter and hatched, and the legend says "height estimated".
+  - The script that bakes the data reports what share of buildings came from each tier, and that figure goes into the write-up.
+- Why: Leaving them out makes a dense soi look empty. A silent default would mislead about shadowing and context. Being explicit is honest and cheap.
+- Would change if: Overture Maps or Microsoft building heights for Bangkok turn out better than OSM. Check this during the data bake.
