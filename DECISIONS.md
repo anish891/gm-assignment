@@ -115,3 +115,27 @@ Sources for every rule are in `research.md`. Hours are counted from the clock st
 - Call: B (Anish's call).
 - Why: It keeps the work from being copied while it's in progress, and visibility can be flipped with one command.
 - Would change if: Nothing. **Before submitting, run `gh repo edit anish891/gm-assignment --visibility public` and test the link in a private window.**
+
+## D-015: Front open space, BMA 2544 Cl.52(6) vs Cl.53  (hour 0.37)
+- Text, Cl.52(6), as extracted:
+
+  > "อาคารสูงเกิน 2 ชั้นหรือสูงเกิน 8 เมตร ยกเว้นอาคารอยู่อาศัยสูงไม่เกิน 3 ชั้น ที่ไม่อยู่ริมทางสาธารณะ ให้มีที่ว่างด้านหน้ากว้างไม่น้อยกว่า 6 เมตร … ถ้าสูงเกิน 3 ชั้น ให้มีที่ว่างกว้างไม่น้อยกว่า 12 เมตร … ต้องต่อเชื่อมกับถนนภายในกว้างไม่น้อยกว่า 6 เมตรออกสู่ทางสาธารณะ"
+
+  In short: buildings over 2 storeys or 8 m need a front open space of 6 m, or 12 m if over 3 storeys. It must run for at least 1/6 of the building perimeter and connect to an internal road at least 6 m wide. The only exception is residential of at most 3 storeys not on a public road.
+- Cl.53, as extracted:
+
+  > "อาคารอยู่ริมทางสาธารณะที่ไม่ต้องมีที่ว่างตามข้อ 52(3) และ 52(6) ต้องมีลักษณะ ดังนี้ แนวอาคารด้านที่ประชิดติดริมทางสาธารณะ ต้องมีความยาวมากกว่า 1 ใน 8 … ต้องห่างทางสาธารณะไม่เกิน 20 เมตร"
+
+  In short: a building on a public road that skips the 52(6) space must have a road-facing line longer than 1/8 of its perimeter, within 20 m of the road.
+- The PDF text layer drops some Thai vowel and tone marks (for example, "ชัน" for "ชั้น", storey). They are restored in the quotes above. The raw extraction is in the scratchpad and reproducible with pypdf.
+- Applies to a ย.10 condo? **Yes.** A condo over 3 storeys is "อาคารสูงเกิน 2 ชั้น" (over 2 storeys), so 52(6) requires 12 m unless Cl.53 is met.
+- Options: A) Always require 12 m (strictest). B) Use the Cl.53 route when it qualifies, and otherwise require 12 m.
+- Call: B. The checklist names the route, for example: "Cl.52(6) waived via Cl.53: façade 28 m > 16.5 m, 6 m from road."
+- Why: Cl.53 is explicit text, and applying A would understate yield by about 15% on typical road-front plots (G1: 896 vs 1,064 m² per floor).
+- Would change if: A BMA permit officer or architect says Cl.53 is read differently, in which case default to A behind a toggle.
+
+## D-016: Floor-to-floor height, and fire lane vs planting  (hour 0.37)
+- Floor-to-floor is **3.2 m** (typical for a Thai condo). Height is measured to the top of the slab. It's editable in the UI.
+- MR 33 Cl.3 requires a 6 m fire-engine road all round the building. It counts as uncovered open space for OSR, but **not as permeable**.
+- Consequence (G1-A): a footprint that fills the 6 m ring leaves zero planting, which fails Cl.17(2)'s 50% permeable rule. The generator must reserve planted area *outside* the fire lane.
+- Would change if: Grass-paver fire lanes are accepted as permeable in BMA practice, which would free up yield.
