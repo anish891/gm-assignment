@@ -1,5 +1,7 @@
 import type { Envelope } from '../engine/envelope'
+import { useState } from 'react'
 import { useStore } from '../state/store'
+import { shareUrl } from '../state/urlState'
 import type { WidthSource } from '../geo/osmRoads'
 
 const SOURCE_LABEL: Record<WidthSource, string> = {
@@ -37,6 +39,7 @@ export function InputsPanel({ env, onFit }: { env: Envelope | null; onFit: () =>
           )}
           <button className="ghost" onClick={() => { s.resetStarter(); setTimeout(onFit, 0) }}>Starter plot</button>
         </div>
+        <ShareButton disabled={drawing} />
         {env && <p className="stat">{env.plotArea.toLocaleString('en-US', { maximumFractionDigits: 0 })} m² · {env.plot.length} corners</p>}
       </section>
 
@@ -113,5 +116,26 @@ export function InputsPanel({ env, onFit }: { env: Envelope | null; onFit: () =>
         ))}
       </section>
     </aside>
+  )
+}
+
+function ShareButton({ disabled }: { disabled: boolean }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      className="ghost share" disabled={disabled}
+      onClick={async () => {
+        const url = shareUrl()
+        try {
+          await navigator.clipboard.writeText(url)
+          setCopied(true)
+          setTimeout(() => setCopied(false), 1800)
+        } catch {
+          window.prompt('Copy this link', url)
+        }
+      }}
+    >
+      {copied ? 'Link copied ✓' : 'Copy link to this plot'}
+    </button>
   )
 }

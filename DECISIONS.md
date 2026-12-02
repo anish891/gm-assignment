@@ -242,3 +242,19 @@ Sources for every rule are in `research.md`. Hours are counted from the clock st
 ## D-033: Error states are shown, not hidden  (hour 1.5)
 - Call: an outline that crosses itself, no road edge or fewer than 3 corners → red banner on the map plus the reason in the panel. Setbacks leaving nothing → "Nothing can be built here", with the governing setback and the plot width needed, plus a hint to try low-rise. The setback table stays visible so the user can see why.
 - Clockwise plots and repeated corners are handled (tests E5).
+
+## D-034: Shareable link, validated  (hour 1.66)
+- Call: the plot, roads, type, floor height, bonuses, rule toggles and open tab are encoded in the URL hash (`#s=…`), updated 300 ms after the last change with `replaceState` (no history spam). "Copy link to this plot" copies it.
+- A pasted link is untrusted input: every field is range-checked and anything invalid falls back to the default (tests: bad longitude, missing edges, negative widths, unknown type, an HTML string as a road name, which is only ever rendered as text).
+- Why: a developer sends a plot to a partner or an architect; the reviewers can also link to the case that breaks it.
+
+## D-035: Place search, Bangkok only  (hour 1.66)
+- Call: Photon (OSM geocoder, allows browser requests), bounded to the Bangkok metro box. Only the typed text is sent. Away from the plot, the style's own 3D buildings come back on, because our neighbours are drawn only within 450 m of the plot.
+- Why: the brief's input is "the plot, its location or zone". The zone stays an assumption (D-006), stated in the panel.
+
+## D-036: Polish for a client  (hour 1.66)
+- **See-through neighbours** toggle: the tall Sukhumvit neighbours hide the envelope from most angles.
+- **Rules used** list: every number with clause, source and confidence (V/C/S/A), filtered by building type.
+- **Header disclaimer:** "Feasibility estimate for early decisions, not a permit check."
+- **Bundle:** MapLibre (296 kB gzipped) and Three.js (142 kB) split from the app (108 kB) so they download in parallel and cache across deploys. Unused turf removed.
+- **Measured:** about 1 ms CPU per 3D frame (p90 about 3 ms), about 16k vertices; the main-thread edit cost is unchanged (D-027).

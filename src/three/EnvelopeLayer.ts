@@ -106,6 +106,17 @@ export class EnvelopeLayer implements CustomLayerInterface {
     }
   }
 
+  /** See-through neighbours, so the envelope behind a tower stays visible. */
+  setContextFaded(faded: boolean) {
+    for (const m of [this.mats.ctx, this.mats.ctxEst]) {
+      m.transparent = true
+      m.opacity = faded ? 0.28 : m === this.mats.ctxEst ? 0.9 : 1
+      m.depthWrite = !faded
+      m.needsUpdate = true
+    }
+    this.map?.triggerRepaint()
+  }
+
   setContext(buildings: ContextBuilding[]) {
     this.clear(this.groups.context)
     const measured = merge(buildings.filter((b) => !b.estimated).map((b) => prism(b.rings, b.base, b.height)))

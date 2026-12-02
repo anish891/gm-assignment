@@ -9,8 +9,10 @@ import { useStore } from './state/store'
 import { buildContext, type ContextStats } from './three/context'
 import { BEYOND_FAR_COLOR, CUT_COLORS, EnvelopeLayer, SCHEME_COLORS } from './three/EnvelopeLayer'
 import { useSchemes } from './state/useSchemes'
+import { makeProjection } from './geo/project'
 import { InputsPanel } from './ui/InputsPanel'
 import { ResultsPanel } from './ui/ResultsPanel'
+import { PlaceSearch } from './ui/PlaceSearch'
 
 // Point MapLibre at its worker explicitly. Otherwise the production build doesn't emit the file.
 maplibregl.setWorkerUrl(workerUrl)
@@ -33,6 +35,7 @@ export default function App() {
   const [tileRev, setTileRev] = useState(0)
   const [ctxStats, setCtxStats] = useState<ContextStats | null>(null)
   const [view3d, setView3d] = useState(true)
+  const [faded, setFaded] = useState(false)
 
   useEffect(() => {
     if (!mapEl.current) return
@@ -58,6 +61,15 @@ export default function App() {
       map.addLayer(l)
       editor.current.fitPlot()
       setReady(true)
+    })
+    // Our 3D neighbours exist only near the plot; elsewhere fall back to the style's own extrusions.
+    map.on('moveend', () => {
+      if (!map.getLayer('building-3d')) return
+      const c = map.getCenter()
+      const o = useStore.getState().siteOrigin
+      const far = makeProjection(o).toLocal([c.lng, c.lat])
+      const away = Math.hypot(far.x, far.y) > CONTEXT_RADIUS
+      map.setLayoutProperty('building-3d', 'visibility', away ? 'visible' : 'none')
     })
     let t: ReturnType<typeof setTimeout> | undefined
     map.on('idle', () => {
@@ -120,6 +132,7 @@ export default function App() {
       <header className="bar">
         <strong>Plot Envelope · Bangkok ย.10</strong>
         <span className="muted">What you can build on a plot under the 2013 Bangkok plan, the BMA Building Control Ordinance 2544 and MR 33.</span>
+        <span className="disclaimer">Feasibility estimate for early decisions, not a permit check.</span>
       </header>
       <div className="main">
         <InputsPanel env={env} onFit={() => editor.current?.fitPlot()} />
@@ -128,7 +141,13 @@ export default function App() {
           {mode === 'draw' && <div className="banner">Drawing: click to add corners, double-click to close.</div>}
           {env?.errors.length ? <div className="banner error">{env.errors[0]}</div> : null}
           {env && !env.errors.length && env.baseArea <= 0 ? <div className="banner error">Nothing can be built on this plot: see the panel on the right.</div> : null}
-          <button className="viewtoggle" onClick={toggleView}>{view3d ? 'Top view (2D)' : '3D view'}</button>
+          <div className="maptools">
+            <button onClick={toggleView}>{view3d ? 'Top view (2D)' : '3D view'}</button>
+            <button className={faded ? 'on' : ''} onClick={() => { setFaded(!faded); layer.current?.setContextFaded(!faded) }}>
+              {faded ? 'Solid neighbours' : 'See-through neighbours'}
+            </button>
+            <PlaceSearch onPick={(lng, lat) => mapRef.current?.flyTo({ center: [lng, lat], zoom: 17.5, duration: 1200 })} />
+          </div>
           <div className="legend">
             {scheme ? (
               <>

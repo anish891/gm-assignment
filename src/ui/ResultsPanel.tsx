@@ -2,6 +2,7 @@ import type { Check, Envelope } from '../engine/envelope'
 import type { Scheme } from '../engine/schemes'
 import type { View } from '../state/store'
 import { SchemePanel } from './SchemePanel'
+import { RulesList } from './RulesList'
 import { RULES, ZONE, type Rule } from '../rules/y10'
 
 const f0 = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 0 })
@@ -115,6 +116,13 @@ export function ResultsPanel({ env, ms, schemes, view, setView, pending = false 
           Height plane <Tag r={RULES.heightPlane} /> {RULES.heightPlane.clause}: h ≤ 2 × ({env.governingRoadWidth} m road + distance from the road).
           {env.input.type === 'lowrise' && ` Low-rise type capped below 23 m (${env.maxFloors} floors).`}
         </p>
+        {env.edges.filter((e) => e.road).length > 1 && (
+          <p className="warn small">
+            Plot on {env.edges.filter((e) => e.road).length} road edges: each one uses the widest road ({env.governingRoadWidth} m) for its plane
+            (MR 55 Cl.45/46). Not modelled: the 60 m limits in those clauses and the 4 m corner chamfer for 3–8 m roads (BMA Cl.51).
+            Check these with an architect.
+          </p>
+        )}
       </section>
 
       <section>
@@ -137,6 +145,8 @@ export function ResultsPanel({ env, ms, schemes, view, setView, pending = false 
         <p className="small">{env.mr33.why}</p>
         {env.mr33.checks.length > 0 && <table><tbody>{env.mr33.checks.map((c) => <CheckRow key={c.id} c={c} />)}</tbody></table>}
       </section>
+
+      <RulesList type={env.input.type} />
     </aside>
   )
 }
