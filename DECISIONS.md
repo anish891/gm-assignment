@@ -109,7 +109,7 @@ Sources for every rule are in `research.md`. Hours are counted from the clock st
 - Why: Leaving them out makes a dense soi look empty. A silent default would mislead about shadowing and context. Being explicit is honest and cheap.
 - Would change if: Overture Maps or Microsoft building heights for Bangkok turn out better than OSM. Check this during the data bake.
 
-## D-014: Repo visibility  (hour 0.4)
+## D-014: Repo visibility  (hour 0.3)
 - Unclear: The brief requires a public repo at submission, but other candidates' repos for this same task are public and easy to find.
 - Options: A) Public from the start. B) Private until submission, then public.
 - Call: B (Anish's call).
