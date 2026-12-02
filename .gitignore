@@ -19,3 +19,5 @@ logs/
 .vscode/*
 !.vscode/extensions.json
 *.sw?
+.vercel
+.env*
