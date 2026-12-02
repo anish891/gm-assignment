@@ -21,7 +21,7 @@ For the build session. Read `brief.md`, `research.md`, `DECISIONS.md` and `tests
   - an envelope profile per floor: footprint(k) = inset polygon ∩ half-plane {dist to far road line ≥ h_k/2}. For two roads or a corner, use the wider road (Cl.45/46, D-005).
   - max floor area at base FAR and with bonuses, open-space requirements (OSR, 30% of plot, permeable), MR 33 applicability, and the Cl.52(6) / Cl.53 route
 - **Tests:** vitest unit tests that reproduce **every bold number in G1**, including the G1-A permeable fail and the G1-B pass.
-- Done when `npm test` is green on G1.
+- Done when `npm test` is green on G1-A, G1-B and G1-C (G1-C: Cl.53 fails, so the 12 m front open space applies).
 
 ### M2: Plot and road input on the map
 - Draw the polygon on the map: click vertices, drag to edit, double-click to close. A starter plot sits on a real Sukhumvit soi.

@@ -133,6 +133,7 @@ Sources for every rule are in `research.md`. Hours are counted from the clock st
 - Call: B. The checklist names the route, for example: "Cl.52(6) waived via Cl.53: façade 28 m > 16.5 m, 6 m from road."
 - Why: Cl.53 is explicit text, and applying A would understate yield by about 15% on typical road-front plots (G1: 896 vs 1,064 m² per floor).
 - Would change if: A BMA permit officer or architect says Cl.53 is read differently, in which case default to A behind a toggle.
+- Addendum (G1-C, flag lot): on a flag lot, Cl.53 is impossible, because no building line can come within 20 m of the road. In that case the 12 m front open space is measured from **the plot edge where the body meets the access neck**, not from the road edge. The neck itself is the 6 m+ internal road link that Cl.52(6) requires. This reading is an assumption. The alternative is to measure the 12 m from the road edge, which on G1-C changes nothing because the building already sits 36 m back. The engine must also find Cl.53 impossible from the geometry, not from a user toggle.
 
 ## D-016: Floor-to-floor height, and fire lane vs planting  (hour 0.37)
 - Floor-to-floor is **3.2 m** (typical for a Thai condo). Height is measured to the top of the slab. It's editable in the UI.

@@ -59,11 +59,90 @@ Note: OSR binds here, not the 30%-of-plot rule. A smaller plot or a lower FAR wo
 ## 6. Front open space: BMA 2544 Cl.52(6) vs Cl.53
 
 Interpretation call: D-015.
-- **Cl.52(6) applies** to a condo: it covers any building over 2 storeys or 8 m. The only exception is residential of at most 3 storeys **not** on a public road. Since this is over 3 storeys, the requirement is **12 m**.
-- **Cl.53 exempts** a building on a public road if its road-facing building line is longer than 1/8 of the building's outer perimeter and within 20 m of the road.
-  - Here the façade is 28 m, more than 1/8 × 132 = 16.5 m, and it sits 6 m from the road, which is at most 20 m.
-  - **So the exemption applies, and the front line stays at 6 m.**
-- If the exemption were *not* used, the front line would be at 12 m: 28 × 32 = 896 m² per floor, 15 full-depth floors, FAR 8 reached at floor 19 (60.8 m). The checklist must show which path was taken.
+
+**Verdict for G1: the Cl.53 exemption covers it, so the Cl.52(6) 12 m front open space does NOT apply. The front line stays at 6 m (set by MR 33).**
+
+1. **Cl.52(6) is triggered.** A condo over 3 storeys is a building over 2 storeys or 8 m. The only exception, residential of at most 3 storeys not on a public road, doesn't fit. Over 3 storeys, the requirement is a **12 m** front open space.
+2. **Cl.53 exempts a road-front building if both of these hold:**
+   - (a) its road-facing building line is longer than 1/8 of the building's outer perimeter
+   - (b) that line is no more than 20 m from the public road
+3. **G1-A** (footprint 28 × 38 m):
+   - perimeter = 2 × (28 + 38) = **132 m**; 1/8 × 132 = **16.5 m**
+   - (a) road-facing side **28 m > 16.5 m** ✅
+   - (b) distance to the road boundary = **6 m ≤ 20 m** ✅
+   - → exempt.
+4. **G1-B** (footprint 28 × 30 m):
+   - perimeter = 2 × (28 + 30) = **116 m**; 1/8 × 116 = **14.5 m**
+   - (a) 28 m > 14.5 m ✅
+   - (b) 6 m ≤ 20 m ✅
+   - → exempt.
+5. Condition (a) also applies to every upper floor. Each floor's road-facing side stays 28 m wide while its depth shrinks, so (a) holds with even more margin as the building steps back. Condition (b) is checked at the ground-floor building line.
+6. Counter-factual, if the exemption were *not* used:
+   - the front line would be at 12 m, giving 28 × 32 = 896 m² per floor
+   - 15 floors at full depth
+   - FAR 8 reached at floor 19 (60.8 m)
+
+**Why G1 can't be the failing case.** For a rectangular footprint w wide (facing the road) × d deep, (a) means w > (2w + 2d)/8, which simplifies to **d < 3w**. On a road-front rectangle the building can always sit 6 m back, so (b) holds. That means any reasonably compact building passes Cl.53. The plot itself has to put every possible building more than 20 m from the road, as in G1-C.
+
+The checklist must name the route it took, for example: "Cl.52(6) waived via Cl.53: road face 28 m > 16.5 m (1/8 of the perimeter), 6 m from the road ≤ 20 m".
+
+## 6b. G1-C: the exemption fails (flag lot), so the 12 m front open space must apply
+
+**Input:**
+- Same 12 m road, condo, ย.10, 3.2 m floor-to-floor height.
+- The plot is a **flag lot**: an access neck **12 m wide × 30 m deep** on the road, leading to a body **40 × 50 m** behind it.
+- With x measured from the road boundary, the neck runs from x = 0 to 30 and the body from x = 30 to 80.
+- **Plot area = 360 + 2,000 = 2,360 m².**
+
+**MR 33 Cl.2:**
+- The side on the road is 12 m, at least 12 m ✅.
+- The road is 12 m, at least 10 m ✅.
+- The neck is the vacant 12 m strip reaching the building, which clause 2 paragraph 3 requires ✅.
+- Total floor area is at most 30,000 m² at both FAR values (see below), so the 18 m road rule doesn't apply ✅.
+
+**Cl.53 check, which fails by geometry:**
+- No building fits in the neck: 12 m minus the 6 m MR 33 setback on each side leaves 0 m.
+- The nearest any building line can be to the road is 30 (body edge) + 6 (MR 33) = **36 m > 20 m**, so condition (b) fails for every possible design.
+- **→ Cl.52(6) applies. A 12 m front open space is required.**
+
+**Envelope** (front open space measured from the body's front edge at x = 30):
+| Edge | Setback | Governing rule |
+|---|---|---|
+| Front (body edge, x = 30) | **12 m → building line at x = 42** | BMA Cl.52(6), which beats MR 33's 6 m |
+| Sides | **6 m** | MR 33 Cl.4 |
+| Rear | **6 m → x = 74** | MR 33 Cl.4 |
+
+- Footprint **28 × 32 m = 896 m²**. Perimeter **120 m**.
+- Cl.52(6) continuity: the front open space runs 28 m along the building, which must be at least 1/6 × 120 = **20 m** ✅.
+- It links to an internal road at least 6 m wide out to the public way: the neck is 12 m wide ✅.
+- Height plane (Cl.49): **108 m at x = 42**, **172 m at x = 74**. So the plane does not bind below 33 floors, and every useful floor is the full 896 m².
+
+**Floor area and open space:**
+| | FAR 8 | FAR 9.6 |
+|---|---|---|
+| Max total floor area | **18,880 m²** | **22,656 m²** |
+| Floors at 896 m² | 21.07 → **22** (top **70.4 m**) | 25.29 → **26** (top **83.2 m**) |
+| OSR at 4% of floor area | **755.2 m²** | **906.2 m²** |
+| Permeable at 50% | **377.6 m²** | **453.1 m²** |
+| 30% of plot | 708 m² | 708 m² |
+| Binding open space | **755.2 (OSR)** | **906.2 (OSR)** |
+
+**Expected checklist for G1-C-1 (full 896 m² footprint, FAR 8):**
+- Cl.52(6) ✅, with the checklist line "Cl.53 not available: nearest building line 36 m > 20 m".
+- Uncovered 2,360 − 896 = 1,464 ≥ 755.2 ✅.
+- **Permeable ❌.** The 6 m fire lane all round (MR 33 Cl.3) takes the box from x = 36 to 80, an area of 40 × 44 − 896 = 864 m². The only area outside it is the body strip from x = 30 to 36 (40 × 6 = 240 m²), minus the 12 × 6 = 72 m² paved link from the neck. That leaves **168 m² against 377.6 m² required**.
+
+**Expected checklist for G1-C-2 (fix: a planted strip across the rear):**
+- Shortfall is 377.6 − 168 = 209.6 m². Across the 40 m width that's a **5.24 m** strip, so the rear building line moves to **x = 68.76**.
+- Footprint 28 × 26.76 = **749.3 m²**.
+- FAR 8: 18,880 / 749.3 = 25.20 → **26 floors, top 83.2 m**. That's at most 108 m at the front line ✅.
+- All checks ✅. Uncovered: 2,360 − 749.3 = 1,610.7 ≥ 755.2.
+
+**What G1-C tests:**
+1. The engine detects that Cl.53 is geometrically impossible, rather than relying on a toggle.
+2. It switches the front setback from 6 m to 12 m, measured from the edge where the body starts. That edge is not the road edge, because the road edge is the neck.
+3. The height plane is still measured from the road, not from the body edge.
+4. The planted-area check still catches the fire-lane squeeze.
 
 ## 7. Expected design-check results (what the checklist must say)
 
