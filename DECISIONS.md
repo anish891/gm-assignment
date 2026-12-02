@@ -140,3 +140,33 @@ Sources for every rule are in `research.md`. Hours are counted from the clock st
 - MR 33 Cl.3 requires a 6 m fire-engine road all round the building. It counts as uncovered open space for OSR, but **not as permeable**.
 - Consequence (G1-A): a footprint that fills the 6 m ring leaves zero planting, which fails Cl.17(2)'s 50% permeable rule. The generator must reserve planted area *outside* the fire lane.
 - Would change if: Grass-paver fire lanes are accepted as permeable in BMA practice, which would free up yield.
+
+## D-017: How setbacks become a polygon, and the flag-lot wedge  (hour 0.86)
+- Unclear: "6 m from other people's land" (MR 33 Cl.4) can be drawn as each edge's line moved inward, or as true distance from the boundary.
+- Options: A) Offset each edge line and intersect (exact for convex plots, wrong at reflex corners). B) Plot minus a capsule (segment + round ends) of each edge's own setback.
+- Call: B. It is the literal reading (distance to the boundary), handles reflex corners and mixed setbacks per edge.
+- Finding: on G1-C, B leaves a wedge in the neck mouth between the 6 m circles round the two neck corners. Its tip reaches 30 m from the road, not the 36 m in golden.md. The Cl.53 verdict is unchanged (30 > 20), and the 12 m front band removes the wedge, so the envelope is identical. golden.md updated; the test asserts 30–31 m.
+- Front band reference (Cl.52(6) when Cl.53 is impossible): the frontmost plot edge that faces the same way as the road and lies in front of the buildable area (the body's front edge). Fallback: buildable front minus the side setback.
+- Would change if: a permit officer reads Cl.4 as a straight offset per edge, or the wedge matters on a real plot (then add a minimum building width, e.g. 3 m opening).
+
+## D-018: Fire lane and access strip geometry  (hour 0.86)
+- Unclear: Where the MR 33 Cl.3 6 m fire lane and the MR 33 Cl.2 12 m vacant strip go, and their corner shape. Both decide the permeable check.
+- Call: fire lane = the footprint offset 6 m with square corners, clipped to the plot. Access = a 12 m strip from the middle of the widest road edge, straight in until it meets the lane. Both are paved; permeable = plot − footprint − lane − access.
+- Why: square corners are conservative (a truck has to turn there) and reproduce the golden numbers (G1-C: 864 m² lane, 432 m² access, 168 m² left). Round corners would add about 31 m² of planting.
+- Would change if: grass-paver lanes count as permeable (D-016), or the client's architect routes access along a side.
+
+## D-019: Height plane with more than one road  (hour 0.86)
+- Unclear: BMA Cl.49 says "the nearest public road"; MR 55 Cl.45/46 lets a corner or two-road plot use the wider road.
+- Call: every road edge gets its own sloping plane, each using the widest road's width, and a floor must satisfy all of them (intersection). One road = exactly Cl.49.
+- Why: "nearest" means the smallest distance, so the strictest plane at each point; Cl.45/46 then lifts the narrower road to the wider width. The 60 m limits in Cl.45/46 are not modelled yet (M5).
+- Would change if: a corner-plot test case shows local practice uses only the wider road's plane.
+
+## D-020: Don't use clipper2-js offsetting  (hour 0.86)
+- Finding: `Clipper.InflatePaths` in clipper2-js 1.2.4 returns rings with vertices out of order at mitred and square corners (a 28 × 30 rectangle offset by 6 came back as a 1,225 m² bowtie instead of 1,680 m²). It also inflates open paths by delta/2 per side, not delta.
+- Call: keep clipper2's boolean ops (they check out against every golden area) and build capsules and mitred offsets from primitives: rectangles, circumscribed 48-gon discs, corner quads, unioned.
+- Would change if: a fixed clipper2-js release, or a switch to a WASM Clipper2 build.
+
+## D-021: Condo type always triggers MR 33  (hour 0.86)
+- Unclear: MR 33 applies to buildings ≥ 23 m or ≥ 10,000 m². A condo on a small plot could in theory stay under both.
+- Call: the condo type is modelled as high-rise, so MR 33 always applies; the low-rise type (D-003) covers the under-23 m, under-10,000 m² case and is capped at both thresholds.
+- Why: keeps each type's rule set fixed and explainable; a small condo is exactly what the low-rise type is for.

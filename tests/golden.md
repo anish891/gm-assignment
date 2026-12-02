@@ -103,6 +103,7 @@ The checklist must name the route it took, for example: "Cl.52(6) waived via Cl.
 **Cl.53 check, which fails by geometry:**
 - No building fits in the neck: 12 m minus the 6 m MR 33 setback on each side leaves 0 m.
 - The nearest any building line can be to the road is 30 (body edge) + 6 (MR 33) = **36 m > 20 m**, so condition (b) fails for every possible design.
+  - Correction (hour 0.86, D-017): the engine found that the literal "6 m from other land" reading leaves a small wedge in the neck mouth, between the 6 m circles round the two neck corners. Its tip reaches **30 m** from the road, not 36. Still > 20 m, so the verdict holds, and the 12 m front band below removes the wedge.
 - **→ Cl.52(6) applies. A 12 m front open space is required.**
 
 **Envelope** (front open space measured from the body's front edge at x = 30):
