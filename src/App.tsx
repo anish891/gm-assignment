@@ -27,6 +27,9 @@ export default function App() {
   const { env, proj, ms } = useEnvelope()
   const mode = useStore((s) => s.mode)
   const view = useStore((s) => s.view)
+  const apply = useStore((s) => s.apply)
+  const hidden = ([['setbacks', 'setbacks'], ['frontOpen', 'front open space'], ['heightPlane', 'height plane']] as const)
+    .filter(([k]) => !apply[k]).map(([, label]) => label)
   // Designs take 10–30 ms, so they run in a worker; the envelope stays on the main thread at frame rate.
   const { schemes, pending } = useSchemes(env)
   const scheme = schemes.find((s) => s.kind === view) ?? null
@@ -141,6 +144,11 @@ export default function App() {
           {mode === 'draw' && <div className="banner">Drawing: click to add corners, double-click to close.</div>}
           {env?.errors.length ? <div className="banner error">{env.errors[0]}</div> : null}
           {env && !env.errors.length && env.baseArea <= 0 ? <div className="banner error">Nothing can be built on this plot: see the panel on the right.</div> : null}
+          {hidden.length ? (
+            <div className="banner notice">
+              Rule switched off: {hidden.join(', ')}. The allowed space shown ignores it; the designs and their checklists still apply every rule.
+            </div>
+          ) : null}
           <div className="maptools">
             <button onClick={toggleView}>{view3d ? 'Top view (2D)' : '3D view'}</button>
             <button className={faded ? 'on' : ''} onClick={() => { setFaded(!faded); layer.current?.setContextFaded(!faded) }}>

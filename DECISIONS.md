@@ -258,3 +258,10 @@ Sources for every rule are in `research.md`. Hours are counted from the clock st
 - **Header disclaimer:** "Feasibility estimate for early decisions, not a permit check."
 - **Bundle:** MapLibre (296 kB gzipped) and Three.js (142 kB) split from the app (108 kB) so they download in parallel and cache across deploys. Unused turf removed.
 - **Measured:** about 1 ms CPU per 3D frame (p90 about 3 ms), about 16k vertices; the main-thread edit cost is unchanged (D-027).
+
+## D-037: Rule toggles are visual only  (hour 2.66, from the pre-release audit)
+- Unclear: what the "show each rule's effect" toggles should do to the designs.
+- Options: A) designs follow the toggled envelope (old behaviour) B) designs always use every rule, toggles only change the drawn envelope C) remove the toggles
+- Call: B, plus a banner naming any rule switched off; front-open toggle disabled on Cl.53-route plots, where it changes nothing.
+- Why: with A, switching off the height plane let both G1 designs "pass" while 1,613 m² and 6,720 m² over the real plane, and the setting travels in share links. The brief asks to see each rule's effect, not to drop rules.
+- Would change if: a client wants "what if this rule were waived" studies; then designs follow the toggles but the checklist marks the waived rule as waived, never as passed.

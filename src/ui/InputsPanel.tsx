@@ -111,9 +111,12 @@ export function InputsPanel({ env, onFit }: { env: Envelope | null; onFit: () =>
         <h3>Show each rule's effect</h3>
         {([['setbacks', 'Setbacks (MR 33 Cl.4, BMA Cl.50/54/55)'], ['frontOpen', 'Front open space (BMA Cl.52(6))'], ['heightPlane', 'Height plane (BMA Cl.49)']] as const).map(([k, label]) => (
           <label key={k} className="row check">
-            <input type="checkbox" checked={s.apply[k]} onChange={(e) => s.set({ apply: { ...s.apply, [k]: e.target.checked } })} /> {label}
+            <input type="checkbox" checked={s.apply[k]} disabled={k === 'frontOpen' && env?.front.route !== 'cl52-6'}
+              onChange={(e) => s.set({ apply: { ...s.apply, [k]: e.target.checked } })} /> {label}
           </label>
         ))}
+        {env && env.front.route !== 'cl52-6' ? <p className="hint">Front open space: not imposed on this plot (Cl.53 route), so it doesn't change the shape.</p> : null}
+        <p className="hint">These change only what's drawn. The designs and checklists always apply every rule.</p>
       </section>
     </aside>
   )

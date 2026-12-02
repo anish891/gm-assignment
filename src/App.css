@@ -59,6 +59,7 @@ tr.strong td { font-weight: 700; }
 .conf.cA { background: #e7f5ff; color: #1864ab; }
 .banner { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); background: #fff; padding: 6px 12px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.15); z-index: 2; }
 .banner.error { top: 90px; }
+.banner.notice { top: 128px; background: #fff7e0; border: 1px solid #e0b84a; }
 @media (max-width: 1000px) {
   .main { grid-template-columns: 1fr; grid-template-rows: 55vh auto auto; overflow-y: auto; }
   .mapwrap { grid-row: 1; }

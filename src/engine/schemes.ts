@@ -3,7 +3,7 @@
 // open space, height plane, setbacks). Pure TypeScript, runs in a worker.
 import { RULES } from '../rules/y10'
 import { area, difference, dot, extentAlong, halfPlane, intersect, capsule, union, vertices, sub, type Region, type Vec2 } from './geom'
-import { openSpaceRequired, type Envelope } from './envelope'
+import { computeEnvelope, openSpaceRequired, type Envelope } from './envelope'
 import { accessEdge, checkDesign, siteUse, type Design, type DesignReport } from './design'
 
 export type SchemeKind = 'tower' | 'slab'
@@ -258,7 +258,13 @@ function slabAt(env: Envelope, level: number): Scheme | null {
     `${depth.toFixed(0)} m deep bar along the road, ${best.s.toFixed(1)} m behind the front building line, ${best.d.floors.length} storeys stepping back under the height plane.`)
 }
 
+/**
+ * Designs are always generated and checked against every rule. The "show each rule's effect"
+ * toggles change only the envelope on screen, never what a design must pass.
+ */
 export function generateSchemes(env: Envelope): Scheme[] {
-  if (env.errors.length) return []
-  return [towerScheme(env), slabScheme(env)].filter((s): s is Scheme => !!s)
+  const a = env.input.apply
+  const full = a && Object.values(a).some((v) => v === false) ? computeEnvelope({ ...env.input, apply: undefined }) : env
+  if (full.errors.length) return []
+  return [towerScheme(full), slabScheme(full)].filter((s): s is Scheme => !!s)
 }

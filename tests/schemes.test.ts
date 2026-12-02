@@ -88,3 +88,23 @@ describe('Continuity: nudging a corner never makes a design jump', () => {
     }
   })
 })
+
+// Audit H1: the "show each rule's effect" toggles must not let a design skip a rule.
+describe('rule toggles never relax the designs', () => {
+  const off = { setbacks: false, frontOpen: false, heightPlane: false }
+  it.each([['G1', G1], ['G1-C', G1C], ['irregular', IRREG]] as const)('%s: same designs, checked against every rule', (_, input) => {
+    const full = generateSchemes(computeEnvelope(input))
+    const toggled = generateSchemes(computeEnvelope({ ...input, apply: off }))
+    expect(toggled.map((s) => s.report.design.gfa)).toEqual(full.map((s) => s.report.design.gfa))
+    const fullEnv = computeEnvelope(input)
+    for (const s of toggled) {
+      const env = computeEnvelope({ ...input, apply: off })
+      expect(env.baseArea).toBeGreaterThan(fullEnv.baseArea) // the toggle really changed the envelope
+      const height = s.report.checks.find((c) => c.id === 'height')!
+      const setbacks = s.report.checks.find((c) => c.id === 'setbacks')!
+      expect(height.required).toContain(`${fullEnv.governingRoadWidth}`)
+      expect(setbacks.required).not.toMatch(/^0 /)
+      expect(s.report.checks.filter((c) => !c.pass)).toEqual([])
+    }
+  })
+})

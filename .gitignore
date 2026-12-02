@@ -21,3 +21,6 @@ logs/
 *.sw?
 .vercel
 .env*
+
+# private working notes (not for the public repo)
+notes/
