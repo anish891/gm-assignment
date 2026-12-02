@@ -108,3 +108,10 @@ Sources for every rule are in `research.md`. Hours are counted from the clock st
   - The script that bakes the data reports what share of buildings came from each tier, and that figure goes into the write-up.
 - Why: Leaving them out makes a dense soi look empty. A silent default would mislead about shadowing and context. Being explicit is honest and cheap.
 - Would change if: Overture Maps or Microsoft building heights for Bangkok turn out better than OSM. Check this during the data bake.
+
+## D-014: Repo visibility  (hour 0.4)
+- Unclear: The brief requires a public repo at submission, but other candidates' repos for this same task are public and easy to find.
+- Options: A) Public from the start. B) Private until submission, then public.
+- Call: B (Anish's call).
+- Why: It keeps the work from being copied while it's in progress, and visibility can be flipped with one command.
+- Would change if: Nothing. **Before submitting, run `gh repo edit anish891/gm-assignment --visibility public` and test the link in a private window.**
