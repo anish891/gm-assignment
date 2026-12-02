@@ -1,0 +1,29 @@
+import { useMemo } from 'react'
+import { computeEnvelope, type Envelope } from '../engine/envelope'
+import { centroid, makeProjection, type Projection } from '../geo/project'
+import { useStore } from './store'
+
+export interface Computed {
+  proj: Projection
+  env: Envelope | null
+  ms: number
+}
+
+/** Recompute the envelope whenever an input changes. Pure and synchronous; target < 50 ms. */
+export function useEnvelope(): Computed {
+  const { plot, closed, roads, type, floorHeight, bonuses, apply } = useStore()
+  return useMemo(() => {
+    const proj = makeProjection(plot.length ? centroid(plot) : [100.5688, 13.7283])
+    if (!closed || plot.length < 3) return { proj, env: null, ms: 0 }
+    // Timing only, shown in the UI as proof of the < 50 ms target.
+    // oxlint-disable-next-line react/purity
+    const t0 = performance.now()
+    const env = computeEnvelope({
+      plot: plot.map(proj.toLocal),
+      roads: roads.map((r) => ({ edge: r.edge, width: r.width, name: r.name })),
+      type, floorHeight, bonuses, apply,
+    })
+    // oxlint-disable-next-line react/purity
+    return { proj, env, ms: performance.now() - t0 }
+  }, [plot, closed, roads, type, floorHeight, bonuses, apply])
+}

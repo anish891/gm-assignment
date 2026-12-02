@@ -185,7 +185,7 @@ export function computeEnvelope(input: SiteInput): Envelope {
   else if (isSelfIntersecting(plot)) errors.push('The plot outline crosses itself. Move a corner so the edges do not cross.')
   if (!roads.length) errors.push('Mark at least one plot edge as facing a public road.')
   const plotArea = n >= 3 ? area([plot]) : 0
-  if (n >= 3 && plotArea < 1) errors.push('The plot has no area.')
+  if (n >= 3 && plotArea < 1 && !errors.length) errors.push('The plot has no area.')
 
   const isCondo = input.type === 'condo'
   const maxFloors = isCondo ? 200 : Math.floor((LOWRISE_MAX_HEIGHT - 1e-6) / fh)

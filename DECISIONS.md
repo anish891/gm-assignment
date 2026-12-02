@@ -170,3 +170,11 @@ Sources for every rule are in `research.md`. Hours are counted from the clock st
 - Unclear: MR 33 applies to buildings ≥ 23 m or ≥ 10,000 m². A condo on a small plot could in theory stay under both.
 - Call: the condo type is modelled as high-rise, so MR 33 always applies; the low-rise type (D-003) covers the under-23 m, under-10,000 m² case and is capped at both thresholds.
 - Why: keeps each type's rule set fixed and explainable; a small condo is exactly what the low-rise type is for.
+
+## D-022: Where the road width comes from  (hour 1.3)
+- Finding: the OpenFreeMap vector tiles carry the road class but no `width` or `lanes`. An Overpass sample of 25 named roads round Sukhumvit Soi 24–39 had **0** `width` tags and **11** `lanes` tags. Overpass also timed out from the browser twice during testing ("at capacity").
+- Options: A) Overpass only. B) Ask the user every time. C) Instant estimate from the tile's road class, refined by Overpass tags when it answers, always editable.
+- Call: C. Order: OSM `width` tag → `lanes` × 3.25 m + 2 m kerbs → class default (primary 30, secondary 20, tertiary 12, minor 8, service 6). Every value that isn't a tag or typed by the user is labelled "estimate" in the panel and "(est.)" on the map.
+- Why: the width changes setbacks, the height plane and the MR 33 Cl.2 gate, so the user must see when it's a guess. Class defaults err narrow, which is conservative for the height plane.
+- Note: the legal width is the public road reserve, boundary to boundary. OSM `width` usually means the carriageway, so even a tagged value can understate it.
+- Would change if: a BMA road-reserve layer is found, which would make this exact.
