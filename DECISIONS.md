@@ -2,6 +2,8 @@
 
 Sources for every rule are in `research.md`. Hours are counted from the clock start (2026-12-02 17:51 UTC).
 
+Format: the full form is Unclear / Options / Call / Why / Would change if. Entries that record a finding, or a set of facts rather than a choice between options, use a shorter Finding / Call form or a plain list. Entries are left as written at the time; later corrections are new entries that say what they amend.
+
 ## D-001: Which plan's numbers to use  (hour 0.1)
 - Unclear: The brief says "the regulations", but Bangkok has a 2013 plan in force and a 2026 draft in the news.
 - Options: A) 2013 plan only. B) Draft only. C) Both, with a toggle.
@@ -265,3 +267,14 @@ Sources for every rule are in `research.md`. Hours are counted from the clock st
 - Call: B, plus a banner naming any rule switched off; front-open toggle disabled on Cl.53-route plots, where it changes nothing.
 - Why: with A, switching off the height plane let both G1 designs "pass" while 1,613 m² and 6,720 m² over the real plane, and the setting travels in share links. The brief asks to see each rule's effect, not to drop rules.
 - Would change if: a client wants "what if this rule were waived" studies; then designs follow the toggles but the checklist marks the waived rule as waived, never as passed.
+
+## D-038: Audit follow-ups: what's drawn is what's counted  (hour 20.5, from the pre-release audit)
+- Unclear: three places where a check could pass without the design or input earning it.
+- Options per item: A) keep and disclose in the UI B) change the behaviour.
+- Call: B for all three.
+  - **FAR:** the top floor is cut back at the rear (away from the access road) until the total lands on max floor area, and the FAR check measures the floors as drawn. Before, the count was capped but the full floor was drawn, so the check could never fail (G1-B drew 16,229 m² against 16,000).
+  - **Unknown road width:** when no OSM data is found, the 10 m placeholder no longer passes MR 33 Cl.2 (≥ 10 m). The check fails with "road width unknown: enter it" until the user types a width.
+  - **Typed road width:** limited to 1–120 m, the same range a shared link accepts. Before, 1,000,000 m was accepted and erased the height plane.
+- Also: `.npmrc` sets `legacy-peer-deps` so npm stops auto-installing clipper2-js's Angular peer dependencies (never imported). `npm audit` went from 2 high and 1 moderate to 0.
+- Why: the brief says "we will try to break it". A check that can't fail, or a placeholder that passes a legal gate, is the easiest thing to break.
+- Would change if: a client prefers the top floor trimmed at the front, or a partial top floor is not buildable. Then use one fewer floor instead.

@@ -4,7 +4,7 @@
 import { RULES } from '../rules/y10'
 import { area, difference, dot, extentAlong, halfPlane, intersect, capsule, union, vertices, sub, type Region, type Vec2 } from './geom'
 import { computeEnvelope, openSpaceRequired, type Envelope } from './envelope'
-import { accessEdge, checkDesign, siteUse, type Design, type DesignReport } from './design'
+import { accessEdge, checkDesign, siteUse, trimTop, type Design, type DesignReport } from './design'
 
 export type SchemeKind = 'tower' | 'slab'
 export type FloorUse = 'parking' | 'residential'
@@ -89,8 +89,10 @@ function stack(env: Envelope, name: string, plateFor: (k: number) => Region, tar
     floorAreas.push(a)
     sum += a
   }
+  const ground = floors[0] ?? []
+  trimTop(env, floors, floorAreas, target)
   return {
-    name, ground: floors[0] ?? [], floors, floorAreas, gfaUntrimmed: sum, gfa: Math.min(sum, target),
+    name, ground, floors, floorAreas, gfaUntrimmed: sum, gfa: floorAreas.reduce((a, b) => a + b, 0),
     height: floors.length * env.input.floorHeight,
   }
 }

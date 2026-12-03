@@ -164,6 +164,9 @@ export class PlotEditor {
     window.addEventListener('keydown', (e) => {
       const s = useStore.getState()
       if (s.mode !== 'draw') return
+      // Keys typed into a field (e.g. place search) belong to that field, not the plot.
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
       if (e.key === 'Enter' || e.key === 'Escape') s.closePlot()
       if (e.key === 'Backspace') s.set({ plot: s.plot.slice(0, -1) })
     })

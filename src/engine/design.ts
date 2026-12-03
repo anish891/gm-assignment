@@ -1,7 +1,7 @@
 // A design = a ground footprint plus one region per floor. Checked line by line against the rules.
-import { RULES } from '../rules/y10'
+import { LOWRISE_MAX_GFA, LOWRISE_MAX_HEIGHT, RULES } from '../rules/y10'
 import {
-  area, difference, dot, extentAlong, intersect, offsetMiter, offsetRound, perimeter, regionToSegment, strip, sub, union, vertices,
+  area, difference, dot, extentAlong, halfPlane, intersect, offsetMiter, offsetRound, perimeter, regionToSegment, strip, sub, union, vertices,
   type Region,
 } from './geom'
 import { openSpaceRequired, type Check, type EdgeSetback, type Envelope } from './envelope'
@@ -13,13 +13,38 @@ export interface Design {
   floorAreas: number[]
   /** Sum of all floors before trimming the last one. */
   gfaUntrimmed: number
-  /** Floor area counted for FAR: the top floor is trimmed to land on the target. */
+  /** Floor area counted for FAR = Σ floorAreas. The top floor is physically cut back to land on the target. */
   gfa: number
   height: number
 }
 
 const fmt = (n: number, d = 1) => n.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 })
 const TOL = 0.5 // m²
+
+/**
+ * If the stack overshoots `target`, cut the top floor back from the rear (the side away from the access
+ * road) until the total lands on it. The cut is real geometry, so what's drawn is what's counted.
+ */
+export function trimTop(env: Envelope, floors: Region[], floorAreas: number[], target: number): void {
+  const sum = floorAreas.reduce((a, b) => a + b, 0)
+  const k = floors.length - 1
+  if (k < 0 || sum <= target + TOL) return
+  const keep = floorAreas[k] - (sum - target)
+  const e = accessEdge(env)
+  const n = e ? e.inward : { x: 0, y: 1 }
+  const o = e ? e.a : { x: 0, y: 0 }
+  const vs = vertices(floors[k]).map((p) => dot(sub(p, o), n))
+  let lo = Math.min(...vs)
+  let hi = Math.max(...vs)
+  const cut = (c: number) => intersect(floors[k], halfPlane(o, { x: -n.x, y: -n.y }, -c))
+  for (let i = 0; i < 40 && hi - lo > 1e-3; i++) {
+    const mid = (lo + hi) / 2
+    if (area(cut(mid)) < keep) lo = mid
+    else hi = mid
+  }
+  floors[k] = cut(hi)
+  floorAreas[k] = area(floors[k])
+}
 
 /**
  * Stack floors on `ground`, each clipped to the envelope at that level, until `targetGfa` is reached
@@ -38,8 +63,9 @@ export function fillToFar(env: Envelope, name: string, ground: Region, targetGfa
     floorAreas.push(a)
     sum += a
   }
+  trimTop(env, floors, floorAreas, targetGfa)
   return {
-    name, ground, floors, floorAreas, gfaUntrimmed: sum, gfa: Math.min(sum, targetGfa),
+    name, ground, floors, floorAreas, gfaUntrimmed: sum, gfa: floorAreas.reduce((a, b) => a + b, 0),
     height: floors.length * env.input.floorHeight,
   }
 }
@@ -105,11 +131,13 @@ export function checkDesign(env: Envelope, d: Design): DesignReport {
   const checks: Check[] = []
   const use = siteUse(env, d.ground)
   const isCondo = env.input.type === 'condo'
+  // Measured from the floors as built, so the check can fail if a design overshoots.
+  const drawn = d.floorAreas.reduce((a, b) => a + b, 0)
 
   checks.push({
     id: 'far', label: 'Floor area within FAR', clause: `${RULES.far.clause}${env.far.bonusPct ? ' + Cl.51–57' : ''}`,
-    required: `≤ ${fmt(env.far.maxGfa, 0)} m² (FAR ${fmt(env.far.effective, 2)})`, actual: `${fmt(d.gfa, 0)} m²`,
-    pass: d.gfa <= env.far.maxGfa + TOL,
+    required: `≤ ${fmt(env.far.maxGfa, 0)} m² (FAR ${fmt(env.far.effective, 2)})`, actual: `${fmt(drawn, 0)} m²`,
+    pass: drawn <= env.far.maxGfa + TOL,
   })
 
   const outside = area(difference(d.ground, env.base))
@@ -186,7 +214,7 @@ export function checkDesign(env: Envelope, d: Design): DesignReport {
   } else {
     checks.push({
       id: 'lowrise', label: 'Stays low-rise (MR 33 not triggered)', clause: 'Building Control Act s.4',
-      required: '< 23 m and < 10,000 m²', actual: `${fmt(d.height)} m, ${fmt(d.gfa, 0)} m²`, pass: d.height < 23 && d.gfa < 10000,
+      required: `< ${LOWRISE_MAX_HEIGHT} m and < ${fmt(LOWRISE_MAX_GFA, 0)} m²`, actual: `${fmt(d.height)} m, ${fmt(d.gfa, 0)} m²`, pass: d.height < LOWRISE_MAX_HEIGHT && d.gfa < LOWRISE_MAX_GFA,
     })
   }
 

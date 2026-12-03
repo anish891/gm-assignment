@@ -58,10 +58,11 @@ export function InputsPanel({ env, onFit }: { env: Envelope | null; onFit: () =>
                 <label>
                   Width{' '}
                   <input
-                    type="number" min={2} max={80} step={0.5} value={r.width}
+                    type="number" min={1} max={120} step={0.5} value={r.width}
                     onChange={(e) => {
                       const w = parseFloat(e.target.value)
-                      if (w > 0) s.setRoad({ ...r, width: w, source: 'user', loading: false, detail: 'Entered by you' })
+                      // Same range a shared link accepts (urlState); anything else is a typo.
+                      if (w >= 1 && w <= 120) s.setRoad({ ...r, width: w, source: 'user', loading: false, detail: 'Entered by you' })
                     }}
                   />{' '}m
                 </label>

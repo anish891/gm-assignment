@@ -58,7 +58,7 @@ export function SchemePanel({ s }: { s: Scheme }) {
                 <td className="num">{f0(g.total)} m²</td>
               </tr>
             ))}
-            {trimmed > 0.5 && <tr><td>Top floor trimmed to land on max floor area</td><td></td><td className="num">−{f0(trimmed)} m²</td></tr>}
+            {trimmed > 0.5 && <tr><td>Top floor cut back at the rear to land on max floor area</td><td></td><td className="num">−{f0(trimmed)} m²</td></tr>}
             <tr className="strong"><td>Gross floor area (all floors, parking included)</td><td></td><td className="num">{f0(d.gfa)} m²</td></tr>
           </tbody>
         </table>

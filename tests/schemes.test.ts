@@ -18,8 +18,10 @@ const BIG: SiteInput = { ...G1, plot: rect(0, 0, 70, 90), roads: [{ edge: 0, wid
 function invariants(s: Scheme) {
   const d = s.report.design
   const sum = d.floorAreas.reduce((a, b) => a + b, 0)
-  expect(sum).toBeCloseTo(d.gfaUntrimmed, 3)
-  expect(d.gfa).toBeLessThanOrEqual(sum + 1e-6)
+  // What's drawn is what's counted: the top floor is cut back, not just discounted (audit F-07).
+  expect(sum).toBeCloseTo(d.gfa, 3)
+  expect(d.gfa).toBeLessThanOrEqual(d.gfaUntrimmed + 1e-6)
+  d.floors.forEach((r, i) => expect(area(r)).toBeCloseTo(d.floorAreas[i], 3))
   expect(s.split.parking + s.split.residential).toBeCloseTo(d.gfa, 3)
   expect(s.split.saleable).toBeCloseTo(s.split.residential * 0.75, 3)
   expect(s.split.parking).toBeGreaterThanOrEqual(Math.min(parkingNeed(d.gfa).area, sum) - 1)
@@ -106,5 +108,24 @@ describe('rule toggles never relax the designs', () => {
       expect(setbacks.required).not.toMatch(/^0 /)
       expect(s.report.checks.filter((c) => !c.pass)).toEqual([])
     }
+  })
+})
+
+// Audit F-07 / P2-02 follow-ups.
+describe('honest checks', () => {
+  it('the FAR check fails when the drawn floors overshoot', async () => {
+    const { checkDesign } = await import('../src/engine/design')
+    const env = computeEnvelope(G1)
+    const s = generateSchemes(env)[0]
+    const d = s.report.design
+    const extra = { ...d, floors: [...d.floors, d.floors[1]], floorAreas: [...d.floorAreas, d.floorAreas[1]] }
+    expect(checkDesign(env, extra).checks.find((c) => c.id === 'far')!.pass).toBe(false)
+  })
+  it('a placeholder road width cannot pass MR 33 Cl.2', () => {
+    const env = computeEnvelope({ ...G1, roads: [{ edge: 0, width: 10, widthUnknown: true }] })
+    const c = env.mr33.checks.find((x) => x.id === 'mr33-road')!
+    expect(c.pass).toBe(false)
+    expect(c.actual).toMatch(/unknown/)
+    expect(computeEnvelope({ ...G1, roads: [{ edge: 0, width: 10 }] }).mr33.checks.find((x) => x.id === 'mr33-road')!.pass).toBe(true)
   })
 })

@@ -20,7 +20,7 @@ export function useEnvelope(): Computed {
     const t0 = performance.now()
     const env = computeEnvelope({
       plot: plot.map(proj.toLocal),
-      roads: roads.map((r) => ({ edge: r.edge, width: r.width, name: r.name })),
+      roads: roads.map((r) => ({ edge: r.edge, width: r.width, name: r.name, widthUnknown: r.source === 'not-found' })),
       type, floorHeight, bonuses, apply,
     })
     // oxlint-disable-next-line react/purity

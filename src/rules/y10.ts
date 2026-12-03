@@ -42,7 +42,7 @@ export const RULES = {
   highRise: { id: 'highRise', title: 'High-rise threshold', value: 23, unit: 'm', clause: 'Building Control Act s.4', source: MR33, confidence: 'V', appliesTo: BOTH },
   extraLarge: { id: 'extraLarge', title: 'Extra-large building threshold', value: 10000, unit: 'm²', clause: 'Building Control Act s.4', source: MR33, confidence: 'V', appliesTo: BOTH },
   heightPlane: { id: 'heightPlane', title: 'Height ≤ 2 × distance to the far side of the road', value: 2, unit: '× distance', clause: 'BMA Cl.49 (= MR 55 Cl.44)', source: `${BMA}; ${MR55}`, confidence: 'V', appliesTo: BOTH },
-  roadSetback: { id: 'roadSetback', title: 'Road setback bands (<6 m: 3 m from centre; <10 m: 6 m from centre; 10–20 m: W/10; >20 m: 2 m)', value: 0, unit: 'm', clause: 'BMA Cl.50 (= MR 55 Cl.41)', source: `${BMA}; ${MR55}`, confidence: 'V', appliesTo: BOTH },
+  roadSetback: { id: 'roadSetback', title: 'Road setback bands (<6 m: 3 m from centre; <10 m: 6 m from centre; 10–20 m: W/10; >20 m: 2 m)', value: 0, unit: 'm', note: 'Band values live in ROAD_BANDS.', clause: 'BMA Cl.50 (= MR 55 Cl.41)', source: `${BMA}; ${MR55}`, confidence: 'V', appliesTo: BOTH },
   openings: { id: 'openings', title: 'Openings to a private boundary, above 9 m', value: 3, unit: 'm', clause: 'BMA Cl.54', source: BMA, confidence: 'V', appliesTo: ['lowrise'] },
   clearance: { id: 'clearance', title: 'Clear space all round, above 15 m', value: 2, unit: 'm', clause: 'BMA Cl.55', source: BMA, confidence: 'V', appliesTo: ['lowrise'] },
   frontOpen: { id: 'frontOpen', title: 'Front open space, over 3 storeys (6 m if 3 storeys)', value: 12, unit: 'm', clause: 'BMA Cl.52(6)', source: BMA, confidence: 'V', appliesTo: BOTH },
@@ -59,7 +59,20 @@ export const RULES = {
 export type RuleId = keyof typeof RULES
 
 /** Low-rise type is capped below the high-rise and extra-large thresholds (D-003). */
-export const LOWRISE_MAX_HEIGHT = 23
-export const LOWRISE_MAX_GFA = 10000
+// "Low-rise" here means under both MR 33 thresholds, so it reuses them rather than repeating the numbers.
+export const LOWRISE_MAX_HEIGHT = RULES.highRise.value
+export const LOWRISE_MAX_GFA = RULES.extraLarge.value
+
+/**
+ * BMA Cl.50 (= MR 55 Cl.41) road setback bands, by road width W (boundary to boundary).
+ * `centre`: setback measured from the road centre line; `fraction`: W × fraction from the boundary;
+ * `fixed`: metres from the boundary. Bands are checked in order; `below` is exclusive except the last.
+ */
+export const ROAD_BANDS: { below: number; centre?: number; fraction?: number; fixed?: number }[] = [
+  { below: 6, centre: 3 },
+  { below: 10, centre: 6 },
+  { below: 20.000001, fraction: 1 / 10 },
+  { below: Infinity, fixed: 2 },
+]
 
 export const ZONE = { code: 'ย.10', name: 'High-density residential (Y.10)', assumed: true }

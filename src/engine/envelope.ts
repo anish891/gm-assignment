@@ -1,6 +1,6 @@
 // Plot + roads + building type → setbacks, buildable polygon, per-floor envelope, FAR and open space.
 // Pure TypeScript: no DOM, no React, no map. Every number comes from src/rules.
-import { LOWRISE_MAX_GFA, LOWRISE_MAX_HEIGHT, RULES, type BuildingType, type RuleId } from '../rules/y10'
+import { LOWRISE_MAX_GFA, LOWRISE_MAX_HEIGHT, ROAD_BANDS, RULES, type BuildingType, type RuleId } from '../rules/y10'
 import {
   area, capsule, ccw, difference, dot, halfPlane, intersect, isSelfIntersecting, len, norm, regionToSegment,
   sub, union, vertices, type Region, type Ring, type Vec2,
@@ -12,6 +12,8 @@ export interface RoadInput {
   /** Road width, boundary to boundary, in metres. */
   width: number
   name?: string
+  /** True when the width is a placeholder (no OSM data): it can't be used to pass MR 33 Cl.2. */
+  widthUnknown?: boolean
 }
 
 export interface Bonuses {
@@ -141,10 +143,14 @@ const fmtSb = (edges: EdgeSetback[]) => {
 
 /** BMA Cl.50 / MR 55 Cl.41 road setback, as distance from the near road boundary. */
 export function roadBandSetback(width: number): { value: number; note: string } {
-  if (width < 6) return { value: Math.max(0, 3 - width / 2), note: `road ${fmt(width)} m < 6 m → 3 m from centre line` }
-  if (width < 10) return { value: Math.max(0, 6 - width / 2), note: `road ${fmt(width)} m < 10 m → 6 m from centre line` }
-  if (width <= 20) return { value: width / 10, note: `road ${fmt(width)} m in 10–20 m → 1/10 of width` }
-  return { value: 2, note: `road ${fmt(width)} m > 20 m → 2 m from boundary` }
+  const i = ROAD_BANDS.findIndex((b) => width < b.below)
+  const b = ROAD_BANDS[i]
+  const lo = i > 0 ? Math.round(ROAD_BANDS[i - 1].below) : 0
+  const hi = Math.round(b.below)
+  const range = !isFinite(b.below) ? `> ${lo} m` : lo ? `in ${lo}–${hi} m` : `< ${hi} m`
+  if (b.centre !== undefined) return { value: Math.max(0, b.centre - width / 2), note: `road ${fmt(width)} m ${range} → ${b.centre} m from centre line` }
+  if (b.fraction !== undefined) return { value: width * b.fraction, note: `road ${fmt(width)} m ${range} → 1/${Math.round(1 / b.fraction)} of width` }
+  return { value: b.fixed!, note: `road ${fmt(width)} m ${range} → ${b.fixed} m from boundary` }
 }
 
 export function openSpaceRequired(gfa: number, plotArea: number): OpenSpaceReq {
@@ -306,12 +312,14 @@ export function computeEnvelope(input: SiteInput): Envelope {
   // ---- MR 33 ---------------------------------------------------------------
   const mr33Checks: Check[] = []
   if (isCondo) {
-    const okRoads = roadEdges.filter((e) => e.road!.width >= RULES.mr33RoadWidth.value && e.length >= RULES.mr33Frontage.value)
+    const okRoads = roadEdges.filter((e) => !e.road!.widthUnknown && e.road!.width >= RULES.mr33RoadWidth.value && e.length >= RULES.mr33Frontage.value)
     const bestRoad = roadEdges.reduce<EdgeSetback | undefined>((m, e) => (!m || e.road!.width > m.road!.width ? e : m), undefined)
     mr33Checks.push({
       id: 'mr33-road', label: 'Plot abuts a public road ≥ 10 m on a side ≥ 12 m', clause: RULES.mr33RoadWidth.clause,
       required: `road ≥ ${RULES.mr33RoadWidth.value} m, side ≥ ${RULES.mr33Frontage.value} m`,
-      actual: bestRoad ? `road ${fmt(bestRoad.road!.width)} m, side ${fmt(bestRoad.length)} m` : 'no road',
+      actual: !bestRoad ? 'no road'
+        : !okRoads.length && roadEdges.some((e) => e.road!.widthUnknown) ? 'road width unknown: enter it'
+        : `road ${fmt(bestRoad.road!.width)} m, side ${fmt(bestRoad.length)} m`,
       pass: okRoads.length > 0,
     })
     if (maxGfa > RULES.mr33LargeGfa.value) {
