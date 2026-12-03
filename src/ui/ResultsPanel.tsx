@@ -21,7 +21,7 @@ export function CheckRow({ c }: { c: Check }) {
   )
 }
 
-function Tabs({ env, schemes, view, setView, pending }: { env: Envelope; schemes: Scheme[]; view: View; setView: (v: View) => void; pending: boolean }) {
+function Tabs({ env, schemes, view, setView, pending, designError }: { env: Envelope; schemes: Scheme[]; view: View; setView: (v: View) => void; pending: boolean; designError?: string }) {
   return (
     <div className="tabs">
       <button className={view === 'envelope' ? 'on' : ''} onClick={() => setView('envelope')}>
@@ -33,13 +33,14 @@ function Tabs({ env, schemes, view, setView, pending }: { env: Envelope; schemes
           <span>{f0(s.report.design.gfa)} m² · {s.report.design.floors.length} fl</span>
         </button>
       ))}
-      {!schemes.length && !pending && env.baseArea > 0 && <div className="nofit">No design fits: once planting and access are reserved, no floor plate of at least 80 m² is left.</div>}
+      {designError && !pending && <div className="nofit">The designs couldn't be generated ({designError}). Edit the plot to try again.</div>}
+      {!schemes.length && !pending && !designError && env.baseArea > 0 && <div className="nofit">No design fits: once planting and access are reserved, no floor plate of at least 80 m² is left.</div>}
       {!schemes.length && env.baseArea <= 0 && <div className="nofit">No designs: nothing is buildable.</div>}
     </div>
   )
 }
 
-export function ResultsPanel({ env, ms, schemes, view, setView, pending = false }: { env: Envelope | null; ms: number; schemes: Scheme[]; view: View; setView: (v: View) => void; pending?: boolean }) {
+export function ResultsPanel({ env, ms, schemes, view, setView, pending = false, designError }: { env: Envelope | null; ms: number; schemes: Scheme[]; view: View; setView: (v: View) => void; pending?: boolean; designError?: string }) {
   if (!env) return <aside className="panel right"><p className="hint">Close the plot to see what you can build.</p></aside>
   if (env.errors.length)
     return (
@@ -58,13 +59,13 @@ export function ResultsPanel({ env, ms, schemes, view, setView, pending = false 
   if (scheme)
     return (
       <aside className="panel right">
-        <Tabs env={env} schemes={schemes} view={view} setView={setView} pending={pending} />
+        <Tabs env={env} schemes={schemes} view={view} setView={setView} pending={pending} designError={designError} />
         <SchemePanel s={scheme} />
       </aside>
     )
   return (
     <aside className="panel right">
-      <Tabs env={env} schemes={schemes} view={view} setView={setView} pending={pending} />
+      <Tabs env={env} schemes={schemes} view={view} setView={setView} pending={pending} designError={designError} />
       {env.baseArea <= 0 ? (
         <section>
           <h3>Nothing can be built here</h3>

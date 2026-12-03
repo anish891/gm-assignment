@@ -64,7 +64,7 @@ npm test
 ## Performance
 
 - The envelope recomputes in about 3 ms on the main thread.
-- The designs (10–30 ms) run in a Web Worker, so dragging a corner stays smooth: about 10 ms of main-thread time per edit.
+- The designs (about 30–130 ms, depending on the plot) run in a Web Worker, so dragging a corner stays smooth: about 10 ms of main-thread time per edit.
 - 3D geometry is merged into a few meshes (about 16k vertices on the starter plot), costing about 1 ms of CPU per frame.
 
 ## Stack
@@ -72,7 +72,7 @@ npm test
 Vite, React, TypeScript, MapLibre GL, Three.js (as a MapLibre custom layer), clipper2-js (boolean operations only; its offsetting is buggy, see D-020), zustand, vitest. Deployed on Vercel.
 
 ```bash
-npm install
+npm ci           # installs exactly what package-lock.json pins
 npm run dev      # http://localhost:5173
 npm test
 npm run build

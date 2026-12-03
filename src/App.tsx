@@ -30,8 +30,8 @@ export default function App() {
   const apply = useStore((s) => s.apply)
   const hidden = ([['setbacks', 'setbacks'], ['frontOpen', 'front open space'], ['heightPlane', 'height plane']] as const)
     .filter(([k]) => !apply[k]).map(([, label]) => label)
-  // Designs take 10–30 ms, so they run in a worker; the envelope stays on the main thread at frame rate.
-  const { schemes, pending } = useSchemes(env)
+  // Designs take about 30–130 ms, so they run in a worker; the envelope stays on the main thread at frame rate.
+  const { schemes, pending, error: designError } = useSchemes(env)
   const scheme = schemes.find((s) => s.kind === view) ?? null
   const showingScheme = !!scheme
   const [ready, setReady] = useState(false)
@@ -39,6 +39,7 @@ export default function App() {
   const [ctxStats, setCtxStats] = useState<ContextStats | null>(null)
   const [view3d, setView3d] = useState(true)
   const [faded, setFaded] = useState(false)
+  const [tilesDown, setTilesDown] = useState(false)
 
   useEffect(() => {
     if (!mapEl.current) return
@@ -73,6 +74,12 @@ export default function App() {
       const far = makeProjection(o).toLocal([c.lng, c.lat])
       const away = Math.hypot(far.x, far.y) > CONTEXT_RADIUS
       map.setLayoutProperty('building-3d', 'visibility', away ? 'visible' : 'none')
+    })
+    // Tile or style failures (OpenFreeMap down, offline): say so instead of leaving a blank map.
+    // Cleared as soon as any tile loads again.
+    map.on('error', () => setTilesDown(true))
+    map.on('data', (e) => {
+      if ((e as { dataType?: string; tile?: unknown }).dataType === 'source' && (e as { tile?: unknown }).tile) setTilesDown(false)
     })
     let t: ReturnType<typeof setTimeout> | undefined
     map.on('idle', () => {
@@ -144,6 +151,9 @@ export default function App() {
           {mode === 'draw' && <div className="banner">Drawing: click to add corners, double-click to close.</div>}
           {env?.errors.length ? <div className="banner error">{env.errors[0]}</div> : null}
           {env && !env.errors.length && env.baseArea <= 0 ? <div className="banner error">Nothing can be built on this plot: see the panel on the right.</div> : null}
+          {tilesDown ? (
+            <div className="banner error tiles">Map tiles aren't loading (OpenFreeMap unreachable). The rules and numbers still work; the map and neighbouring buildings may be missing.</div>
+          ) : null}
           {hidden.length ? (
             <div className="banner notice">
               Rule switched off: {hidden.join(', ')}. The allowed space shown ignores it; the designs and their checklists still apply every rule.
@@ -184,7 +194,7 @@ export default function App() {
             )}
           </div>
         </div>
-        <ResultsPanel env={env} ms={ms} schemes={schemes} pending={pending} view={view} setView={(v) => useStore.getState().set({ view: v })} />
+        <ResultsPanel env={env} ms={ms} schemes={schemes} pending={pending} designError={designError} view={view} setView={(v) => useStore.getState().set({ view: v })} />
       </div>
     </div>
   )

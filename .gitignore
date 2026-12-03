@@ -19,8 +19,9 @@ logs/
 .vscode/*
 !.vscode/extensions.json
 *.sw?
-.vercel
-.env*
+.env
+.env.*
+!.env.example
 
 # private working notes (not for the public repo)
 notes/

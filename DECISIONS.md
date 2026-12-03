@@ -278,3 +278,13 @@ Format: the full form is Unclear / Options / Call / Why / Would change if. Entri
 - Also: `.npmrc` sets `legacy-peer-deps` so npm stops auto-installing clipper2-js's Angular peer dependencies (never imported). `npm audit` went from 2 high and 1 moderate to 0.
 - Why: the brief says "we will try to break it". A check that can't fail, or a placeholder that passes a legal gate, is the easiest thing to break.
 - Would change if: a client prefers the top floor trimmed at the front, or a partial top floor is not buildable. Then use one fewer floor instead.
+
+## D-039: Audit low-severity fixes  (hour 20.7, from the pre-release audit)
+- Finding: a set of small failure modes, none reachable in normal use, all cheap to close before reviewers "try to break it".
+- Call:
+  - **Nothing hangs.** The design worker answers with an error instead of throwing, and `onerror` settles the panel. Road lookups settle on any failure and follow the road when corners are added or removed (lookup id, not edge index). Place search gives up after 8 s.
+  - **Failures are visible.** A banner shows when map tiles don't load.
+  - **The engine guards its own door.** Non-finite corners, NaN/zero/negative road widths, a road on a missing edge, and a zero-length road edge are errors. Floor height falls back to 3.2 m everywhere, including design heights. Share links reject plots wider than about 2 km. An OSM `width` tag outside 2–120 m is ignored.
+  - **Cleanup.** Editor window listeners are removed on destroy. Shared materials and the stripe texture are disposed with the layer. The Overpass abort relay is removed after each request.
+  - **Hygiene.** The G1 height-plane test reads the engine's floors instead of a formula in the test. No test console output. `.gitignore` allows a future `.env.example`. `vercel.json` adds nosniff, referrer and permissions headers; CSP is left out because MapLibre's blob workers would need a hand-tuned policy. `@types/three` moved to devDependencies.
+- Would change if: a reviewer needs the app embedded in a frame with a CSP. Then write and test a CSP against MapLibre and Three.js.

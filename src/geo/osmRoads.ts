@@ -52,9 +52,10 @@ export async function guessRoadWidth(a: LngLat, b: LngLat, outside: LngLat, sign
     try {
       const ctl = new AbortController()
       const timer = setTimeout(() => ctl.abort(), 7000)
-      signal?.addEventListener('abort', () => ctl.abort())
+      const relay = () => ctl.abort()
+      signal?.addEventListener('abort', relay)
       const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: q }), signal: ctl.signal })
-      clearTimeout(timer)
+        .finally(() => { clearTimeout(timer); signal?.removeEventListener('abort', relay) })
       if (!res.ok) continue
       ways = ((await res.json()) as { elements: OverpassWay[] }).elements
       break
@@ -88,7 +89,8 @@ export async function guessRoadWidth(a: LngLat, b: LngLat, outside: LngLat, sign
   let g: RoadGuess
   const w = parseFloat(t.width ?? '')
   const lanes = parseInt(t.lanes ?? '', 10)
-  if (w > 0) g = { width: w, source: 'osm-width', name, highway: hw, detail: `OSM width=${t.width}` }
+  // A width tag outside 2–120 m is a tagging error (or in feet); fall through to lanes / class.
+  if (w >= 2 && w <= 120) g = { width: w, source: 'osm-width', name, highway: hw, detail: `OSM width=${t.width}` }
   else if (lanes > 0) {
     const width = Math.round((lanes * LANE_W + LANES_EXTRA) * 2) / 2
     g = { width, source: 'osm-lanes', name, highway: hw, detail: `OSM lanes=${lanes} × ${LANE_W} m + ${LANES_EXTRA} m kerbs (estimate)` }

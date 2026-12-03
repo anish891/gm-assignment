@@ -1,6 +1,6 @@
 // Golden test G1 (tests/golden.md). Every bold number, to ±0.1 m / ±1 m².
 import { describe, expect, it } from 'vitest'
-import { area, checkDesign, computeEnvelope, fillToFar, NO_BONUS, rect, type Region, type SiteInput } from '../src/engine'
+import { area, bbox, checkDesign, computeEnvelope, fillToFar, NO_BONUS, rect, type Region, type SiteInput } from '../src/engine'
 
 const m = (v: number, target: number) => expect(v).toBeCloseTo(target, 1) // ±0.05
 const m2 = (v: number, target: number) => expect(Math.abs(v - target)).toBeLessThanOrEqual(1)
@@ -38,9 +38,15 @@ describe('G1: 40 × 50 m, 12 m road, condo, ย.10', () => {
   })
 
   it('height plane: 36 m at the front line, 112 m at the rear line', () => {
-    const h = (x: number) => 2 * (env.governingRoadWidth + x)
-    m(h(6), 36)
-    m(h(44), 112)
+    // Read the plane off the engine's floors (not a formula in the test): floor k's front edge sits
+    // where the plane reaches its slab top, 3.2k m, i.e. at depth max(6, 1.6k − 12).
+    const front = (k: number) => bbox(env.floors[k - 1].region).minY
+    m(front(11), 6) // top 35.2 m ≤ 36 m: still on the front building line
+    m(front(12), 7.2) // top 38.4 m > 36 m: the plane pushes it back
+    m(front(34), 42.4) // top 108.8 m
+    // The plane meets the rear building line (depth 44) at 2 × (12 + 44) = 112 m, i.e. floor 35's top: no floor 35.
+    m(2 * (env.governingRoadWidth + 44), 112)
+    expect(env.floors.length).toBe(34)
   })
 
   it('floors 1–11 full, floor 12 = 1,030.4 m², −44.8 m² per floor after, 24,069 m² over 34 floors', () => {

@@ -46,7 +46,7 @@ describe.each([
     for (const s of schemes) invariants(s)
     // Planted ground drawn = permeable area counted.
     for (const s of schemes) expect(Math.abs(area(s.planted) - s.report.use.permeable)).toBeLessThan(1)
-    console.log(`${_name}: ${schemes.map((s) => `${s.kind} ${Math.round(s.report.design.gfa)} m² (${Math.round(s.reach * 100)}%), ${s.report.design.floors.length} fl, ${s.report.design.height.toFixed(1)} m`).join(' | ')} [${ms.toFixed(0)} ms]`)
+    expect(ms).toBeLessThan(2000) // generous: catches a runaway search, not a slow machine
   })
 })
 
@@ -127,5 +127,24 @@ describe('honest checks', () => {
     expect(c.pass).toBe(false)
     expect(c.actual).toMatch(/unknown/)
     expect(computeEnvelope({ ...G1, roads: [{ edge: 0, width: 10 }] }).mr33.checks.find((x) => x.id === 'mr33-road')!.pass).toBe(true)
+  })
+})
+
+// Audit low items: the engine rejects inputs the UI should never send, instead of computing garbage.
+describe('engine input guards', () => {
+  const err = (input: SiteInput) => computeEnvelope(input).errors.join(' ')
+  it('non-finite corner', () => expect(err({ ...G1, plot: [...G1.plot.slice(0, 3), { x: NaN, y: 5 }] })).toMatch(/invalid position/))
+  it('road width NaN, zero or negative', () => {
+    for (const w of [NaN, 0, -5]) expect(err({ ...G1, roads: [{ edge: 0, width: w }] })).toMatch(/road width/)
+  })
+  it('road on an edge the plot does not have', () => expect(err({ ...G1, roads: [{ edge: 9, width: 12 }] })).toMatch(/does not have/))
+  it('zero-length road edge', () => {
+    const plot = [G1.plot[0], G1.plot[0], ...G1.plot.slice(1)]
+    expect(err({ ...G1, plot, roads: [{ edge: 0, width: 12 }] })).toMatch(/no length/)
+  })
+  it('floor height 0 falls back to 3.2 m everywhere, including design heights', () => {
+    const env = computeEnvelope({ ...G1, floorHeight: 0 })
+    expect(env.input.floorHeight).toBe(3.2)
+    for (const s of generateSchemes(env)) expect(s.report.design.height).toBeCloseTo(s.report.design.floors.length * 3.2, 6)
   })
 })

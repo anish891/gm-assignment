@@ -22,6 +22,7 @@ describe('URL state', () => {
     expect(decode('#s=bm90IGpzb24')).toBeNull() // "not json"
     expect(decode(`#s=${b64({ v: 1, p: [[0, 0], [1, 1]] })}`)).toBeNull() // < 3 corners
     expect(decode(`#s=${b64({ v: 1, p: [[0, 0], [1, 1], [999, 0]] })}`)).toBeNull() // bad longitude
+    expect(decode(`#s=${b64({ v: 1, p: [[100, 13], [101, 13], [101, 14]] })}`)).toBeNull() // ~100 km plot: not a plot
     const d = decode(`#s=${b64({ v: 1, p: [[100, 13], [100.001, 13], [100.001, 13.001]], r: [{ e: 7, w: 12 }, { e: 0, w: -5 }, { e: 1, w: 10, n: '<img src=x onerror=alert(1)>' }], t: 'castle', f: 99, b: [5, 0, 9], a: [false], view: 'x' })}`)!
     expect(d.roads).toHaveLength(1) // edge 7 doesn't exist, width −5 rejected
     expect(d.roads![0].name).toBe('<img src=x onerror=alert(1)>') // kept as text; React escapes it

@@ -143,7 +143,8 @@ const fmtSb = (edges: EdgeSetback[]) => {
 
 /** BMA Cl.50 / MR 55 Cl.41 road setback, as distance from the near road boundary. */
 export function roadBandSetback(width: number): { value: number; note: string } {
-  const i = ROAD_BANDS.findIndex((b) => width < b.below)
+  const found = ROAD_BANDS.findIndex((b) => width < b.below)
+  const i = found < 0 ? ROAD_BANDS.length - 1 : found // NaN matches no band; the caller reports it as an error
   const b = ROAD_BANDS[i]
   const lo = i > 0 ? Math.round(ROAD_BANDS[i - 1].below) : 0
   const hi = Math.round(b.below)
@@ -182,19 +183,27 @@ export function computeEnvelope(input: SiteInput): Envelope {
   const errors: string[] = []
   const warnings: string[] = []
   const apply = { setbacks: true, heightPlane: true, frontOpen: true, ...input.apply }
-  const fh = input.floorHeight > 0 ? input.floorHeight : 3.2
+  const fh = input.floorHeight > 0 && Number.isFinite(input.floorHeight) ? input.floorHeight : 3.2
 
   // Normalise to CCW so the left normal of each edge points into the plot. Road edge indices follow.
-  const raw = input.plot
+  // A non-finite coordinate would poison every polygon operation downstream, so stop at the door.
+  const finite = input.plot.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+  const raw = finite ? input.plot : []
   const flipped = raw.length >= 3 && area([raw]) < 0
   const plot = ccw(raw)
   const n = plot.length
   const mapEdge = (i: number) => (flipped ? (n - 2 - i + n) % n : i)
   const roads = input.roads.map((r) => ({ ...r, edge: mapEdge(r.edge) }))
 
-  if (n < 3) errors.push('The plot needs at least 3 corners.')
+  if (!finite) errors.push('The plot has a corner with an invalid position. Redraw the plot.')
+  else if (n < 3) errors.push('The plot needs at least 3 corners.')
   else if (isSelfIntersecting(plot)) errors.push('The plot outline crosses itself. Move a corner so the edges do not cross.')
   if (!roads.length) errors.push('Mark at least one plot edge as facing a public road.')
+  for (const r of roads) {
+    if (!Number.isFinite(r.width) || r.width <= 0) errors.push('A road width is missing or not a positive number. Enter the road width.')
+    else if (n >= 3 && (r.edge < 0 || r.edge >= n || !Number.isInteger(r.edge))) errors.push('A road is marked on an edge the plot does not have. Mark the road edge again.')
+    else if (n >= 3 && len(sub(plot[(r.edge + 1) % n], plot[r.edge])) < 0.01) errors.push('The road edge has no length (two corners on the same spot). Move or delete one of them.')
+  }
   const plotArea = n >= 3 ? area([plot]) : 0
   if (n >= 3 && plotArea < 1 && !errors.length) errors.push('The plot has no area.')
 
@@ -344,7 +353,7 @@ export function computeEnvelope(input: SiteInput): Envelope {
   for (const c of mr33Checks) if (!c.pass) warnings.push(`${c.clause}: ${c.label} (${c.actual}).`)
 
   return {
-    input, plot, plotArea, edges, setbackRegion, base, baseArea, front, governingRoadWidth: W, floors, capacity, maxFloors,
+    input: { ...input, floorHeight: fh }, plot, plotArea, edges, setbackRegion, base, baseArea, front, governingRoadWidth: W, floors, capacity, maxFloors,
     far: { base: farBase, bonusPct: bp, withBonus, mr33Ceiling, effective, maxGfaBase, maxGfa, limitedBy, achievableGfa },
     openSpace: { base: openSpaceRequired(maxGfaBase, plotArea), withBonus: openSpaceRequired(effective * plotArea, plotArea) },
     mr33, errors, warnings,

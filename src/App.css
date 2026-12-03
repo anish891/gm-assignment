@@ -96,3 +96,4 @@ td.vals span.muted { display: inline-block; width: 28px; }
 table.rules td:first-child { width: 22px; }
 .disclaimer { margin-left: auto; font-size: 11px; color: var(--warn); background: #fff8e6; padding: 2px 8px; border-radius: 10px; }
 .maptools > button.on { background: #e7f1fb; border-color: var(--accent); }
+.banner.tiles { top: 166px; }

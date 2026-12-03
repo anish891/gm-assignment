@@ -47,6 +47,9 @@ export function decode(hash: string): Partial<ReturnType<typeof useStore.getStat
   if (!d || d.v !== 1 || !Array.isArray(d.p) || d.p.length < 3 || d.p.length > 200) return null
   const plot = d.p.filter((q) => Array.isArray(q) && num(q[0], -180, 180) && num(q[1], -85, 85)) as LngLat[]
   if (plot.length !== d.p.length) return null
+  // A real plot fits in about 2 km; anything larger is a hostile or broken link (and slow to compute).
+  const span = (k: 0 | 1) => Math.max(...plot.map((q) => q[k])) - Math.min(...plot.map((q) => q[k]))
+  if (span(0) > 0.02 || span(1) > 0.02) return null
   const roads: RoadState[] = (Array.isArray(d.r) ? d.r : [])
     .filter((r) => r && Number.isInteger(r.e) && r.e >= 0 && r.e < plot.length && num(r.w, 1, 120))
     .map((r) => ({ edge: r.e, width: r.w, source: SOURCES.includes(r.s) ? r.s : 'user', name: typeof r.n === 'string' ? r.n.slice(0, 80) : undefined }))

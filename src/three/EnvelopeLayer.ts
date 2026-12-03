@@ -83,6 +83,11 @@ export class EnvelopeLayer implements CustomLayerInterface {
 
   onRemove() {
     this.clear(this.scene)
+    // Materials and the stripe texture are shared across rebuilds, so they're freed only here.
+    for (const m of Object.values(this.mats)) {
+      ;(m as THREE.Material & { map?: THREE.Texture | null }).map?.dispose()
+      m.dispose()
+    }
     this.renderer.dispose()
   }
 

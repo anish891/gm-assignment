@@ -25,20 +25,31 @@ export function PlaceSearch({ onPick }: { onPick: (lng: number, lat: number) => 
       const c = new AbortController()
       ctl.current = c
       setState('busy')
+      // Give up after 8 s, so a hung request shows "Search unavailable" instead of "Searching…" forever.
+      let timedOut = false
+      const timer = setTimeout(() => { timedOut = true; c.abort() }, 8000)
       try {
         const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(text)}&limit=6&bbox=${BBOX}&lang=en`
         const res = await fetch(url, { signal: c.signal })
-        const data = (await res.json()) as { features: { geometry: { coordinates: [number, number] }; properties: Record<string, string> }[] }
-        const list = data.features.map((f) => ({
+        if (!res.ok) throw new Error(`Photon ${res.status}`)
+        const data = (await res.json()) as { features?: { geometry?: { coordinates?: unknown[] }; properties?: Record<string, string> }[] }
+        const [w, s, e, n] = BBOX.split(',').map(Number)
+        const list = (data.features ?? []).flatMap((f) => {
+          const [lng, lat] = (f.geometry?.coordinates ?? []).map(Number)
+          // Only real points inside Bangkok: a bad result must not fly the map somewhere odd.
+          return Number.isFinite(lng) && Number.isFinite(lat) && lng >= w && lng <= e && lat >= s && lat <= n ? [{ f: { properties: f.properties ?? {} }, lng, lat }] : []
+        }).map(({ f, lng, lat }) => ({
           name: f.properties.name ?? f.properties.street ?? 'Unnamed',
           detail: [f.properties.street, f.properties.district, f.properties.city].filter(Boolean).join(', '),
-          lng: f.geometry.coordinates[0],
-          lat: f.geometry.coordinates[1],
+          lng,
+          lat,
         }))
         setHits(list)
         setState(list.length ? 'idle' : 'none')
       } catch (e) {
-        if ((e as Error).name !== 'AbortError') setState('error')
+        if (timedOut || (e as Error).name !== 'AbortError') setState('error')
+      } finally {
+        clearTimeout(timer)
       }
     }, 350)
     return () => clearTimeout(t)

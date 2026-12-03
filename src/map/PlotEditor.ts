@@ -6,7 +6,7 @@ import type { Envelope } from '../engine/envelope'
 import { ringArea, type Region } from '../engine/geom'
 import { guessFromTiles, guessRoadWidth } from '../geo/osmRoads'
 import { makeProjection, centroid, type LngLat, type Projection } from '../geo/project'
-import { useStore } from '../state/store'
+import { useStore, type RoadState } from '../state/store'
 
 type FC = GeoJSON.FeatureCollection
 const fc = (features: GeoJSON.Feature[]): FC => ({ type: 'FeatureCollection', features })
@@ -26,6 +26,9 @@ export class PlotEditor {
   private cursor: LngLat | null = null
   private unsub: () => void
   private lookups = new Map<number, AbortController>()
+  private lookupSeq = 0
+  /** Aborted on destroy: removes the window listeners this editor added. */
+  private life = new AbortController()
 
   constructor(map: MlMap) {
     this.map = map
@@ -38,6 +41,7 @@ export class PlotEditor {
 
   destroy() {
     this.unsub()
+    this.life.abort()
     for (const c of this.lookups.values()) c.abort()
   }
 
@@ -122,7 +126,7 @@ export class PlotEditor {
       canvas.style.cursor = ''
     }
     m.on('mouseup', endDrag)
-    window.addEventListener('mouseup', endDrag)
+    window.addEventListener('mouseup', endDrag, { signal: this.life.signal })
 
     m.on('contextmenu', 'pe-verts', (e: MapLayerMouseEvent) => {
       e.preventDefault()
@@ -169,7 +173,7 @@ export class PlotEditor {
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
       if (e.key === 'Enter' || e.key === 'Escape') s.closePlot()
       if (e.key === 'Backspace') s.set({ plot: s.plot.slice(0, -1) })
-    })
+    }, { signal: this.life.signal })
   }
 
   private px(a: LngLat, b: LngLat) {
@@ -191,7 +195,8 @@ export class PlotEditor {
     const plot = s.plot
     const a = plot[i]
     const b = plot[(i + 1) % plot.length]
-    s.setRoad({ edge: i, width: 10, source: 'not-found', loading: true, detail: 'Looking up OSM…' })
+    const lookup = ++this.lookupSeq
+    s.setRoad({ edge: i, width: 10, source: 'not-found', loading: true, detail: 'Looking up OSM…', lookup })
     s.set({ selectedEdge: i })
     // Point ~8 m outside the edge midpoint, where the road centre line should be.
     const P = makeProjection(centroid(plot))
@@ -210,19 +215,25 @@ export class PlotEditor {
     const road = feats.find((f) => f.sourceLayer === 'transportation' && f.properties.class)
     const named = feats.find((f) => f.sourceLayer === 'transportation_name' && (f.properties['name:en'] || f.properties.name_en || f.properties.name))
     const quick = guessFromTiles(road?.properties.class as string | undefined, (named?.properties['name:en'] ?? named?.properties.name_en ?? named?.properties.name) as string | undefined)
-    if (quick) s.setRoad({ edge: i, width: quick.width, source: quick.source, name: quick.name, detail: quick.detail, loading: true })
+    if (quick) s.setRoad({ edge: i, width: quick.width, source: quick.source, name: quick.name, detail: quick.detail, loading: true, lookup })
     this.lookups.get(i)?.abort()
     const ctl = new AbortController()
     this.lookups.set(i, ctl)
+    // Apply the answer to whichever edges this lookup still fills in: the road may have been renumbered
+    // (or split in two) by a corner edit meanwhile. Roads the user removed or typed a width into are left alone.
+    const settle = (fill: Omit<RoadState, 'edge'>) => {
+      const st = useStore.getState()
+      for (const r of st.roads) if (r.loading && r.lookup === lookup) st.setRoad({ ...fill, edge: r.edge })
+    }
+    const fallback = (why: string): Omit<RoadState, 'edge'> => quick
+      ? { width: quick.width, source: quick.source, name: quick.name, detail: `Typical for a ${quick.highway} road (estimate from map tiles); ${why}` }
+      : { width: 10, source: 'not-found', detail: `${why}. Enter the road width.` }
     guessRoadWidth(a, b, outside, ctl.signal)
-      .then((g) => {
-        const cur = useStore.getState().roads.find((r) => r.edge === i)
-        if (!cur?.loading) return // user removed it or typed a width meanwhile
-        if (g.source === 'not-found' && quick) {
-          useStore.getState().setRoad({ edge: i, width: quick.width, source: quick.source, name: quick.name, detail: `Typical for a ${quick.highway} road (estimate from map tiles); OSM tag lookup unavailable` })
-        } else useStore.getState().setRoad({ edge: i, width: g.width, source: g.source, name: g.name ?? quick?.name, detail: g.detail })
+      .then((g) => settle(g.source === 'not-found' ? fallback('OSM tag lookup unavailable') : { width: g.width, source: g.source, name: g.name ?? quick?.name, detail: g.detail }))
+      .catch((e: unknown) => {
+        // A newer lookup for this edge aborted this one; it will settle the road itself.
+        if (!(e instanceof DOMException && e.name === 'AbortError')) settle(fallback('OSM lookup failed'))
       })
-      .catch(() => undefined)
   }
 
   private renderDraft() {

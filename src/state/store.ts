@@ -11,6 +11,8 @@ export interface RoadState {
   name?: string
   detail?: string
   loading?: boolean
+  /** Id of the OSM lookup filling this road in. It survives edge renumbering when corners are added or removed. */
+  lookup?: number
 }
 
 export type Mode = 'draw' | 'edit'
